@@ -9,7 +9,7 @@
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; }
   canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  #ui { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
     background: rgba(8, 24, 48, .55); padding: 16px; box-sizing: border-box; }
   #ui.show { display: flex; }
   .panel { background: linear-gradient(#fff8e1, #ffe9a8); border: 4px solid #5a3a14; border-radius: 18px;
@@ -84,12 +84,13 @@ const ctx = cv.getContext('2d');
 let W, H, DPR, S, VW, VH;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
+  W = window.innerWidth || document.documentElement.clientWidth || 800;
+  H = window.innerHeight || document.documentElement.clientHeight || 400;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   S = Math.min(H / 720, W / 900);            // escala mundo -> pantalla
   VW = W / S; VH = H / S;                    // tamaño visible en unidades de mundo
 }
-window.addEventListener('resize', resize); resize();
+window.addEventListener('resize', () => { resize(); if (typeof C !== 'undefined' && C) { camX = C.x - VW * 0.33; camY = C.y - VH * 0.58; } }); resize();
 
 /* ------------------------------------------------------------------ *
  *  Terreno
@@ -673,7 +674,14 @@ function togglePause() {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  update(dt); render(now / 1000);
+  try {
+    if (window.innerWidth !== W || window.innerHeight !== H) resize();
+    if (!isFinite(camX) || !isFinite(camY)) { camX = C.x - VW * 0.33; camY = C.y - VH * 0.58; }
+    update(dt); render(now / 1000);
+  } catch (err) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 4000, 60);
+    ctx.fillStyle = '#ff6'; ctx.font = '14px monospace'; ctx.fillText('Error: ' + (err && err.message), 8, 24);
+  }
   requestAnimationFrame(frame);
 }
 resetRun(); showMenu();
