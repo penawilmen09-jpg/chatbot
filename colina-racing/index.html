@@ -10,37 +10,66 @@
     font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; }
   canvas { display: block; width: 100%; height: 100%; }
   #ui { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center;
-    background: rgba(8, 24, 48, .55); padding: 16px; box-sizing: border-box; }
+    padding: 2vh 2vw; box-sizing: border-box; color: #fff; font-size: 2.8vh;
+    background: radial-gradient(ellipse at 50% 45%, rgba(8,28,58,.30), rgba(4,10,24,.86)); }
   #ui.show { display: flex; }
-  .panel { background: linear-gradient(#fff8e1, #ffe9a8); border: 4px solid #5a3a14; border-radius: 18px;
-    box-shadow: 0 8px 0 #3b2509, 0 18px 40px rgba(0,0,0,.45); padding: 20px 24px; text-align: center;
-    width: min(440px, 100%); max-height: 92vh; overflow: auto; color: #3b2509; }
-  .panel h1 { margin: 0 0 4px; font-size: 38px; letter-spacing: 1px; color: #d9342b;
-    text-shadow: 2px 2px 0 #3b2509; font-family: Impact, "Arial Narrow Bold", sans-serif; }
-  .panel h2 { margin: 0 0 8px; font-size: 28px; font-family: Impact, "Arial Narrow Bold", sans-serif; }
-  .panel p { margin: 6px 0; }
-  .stats { display: flex; gap: 10px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
-  .stat { background: #fff; border: 3px solid #5a3a14; border-radius: 12px; padding: 6px 12px; min-width: 90px; }
-  .stat b { display: block; font-size: 22px; font-family: Impact, sans-serif; letter-spacing: .5px; }
-  .stat small { font-size: 12px; opacity: .75; }
-  button { font: inherit; font-weight: 700; font-size: 20px; color: #fff; background: #3fa535; cursor: pointer;
-    border: 3px solid #1f5a1a; border-radius: 12px; padding: 10px 22px; margin: 6px 4px;
-    box-shadow: 0 4px 0 #1f5a1a; }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1f5a1a; }
-  button.alt { background: #e8a31c; border-color: #8a5a07; box-shadow: 0 4px 0 #8a5a07; }
-  button.grey { background: #7d8a97; border-color: #3d4852; box-shadow: 0 4px 0 #3d4852; }
-  button:disabled { background: #aaa; border-color: #666; box-shadow: 0 4px 0 #666; cursor: not-allowed; }
-  .up { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff;
-    border: 3px solid #5a3a14; border-radius: 12px; padding: 8px 10px; margin: 8px 0; text-align: left; }
-  .up .name { font-weight: 800; }
-  .up .lvl { font-size: 13px; opacity: .8; }
-  .up button { font-size: 16px; padding: 6px 12px; margin: 0; white-space: nowrap; }
-  .hint { font-size: 13px; opacity: .8; margin-top: 10px; }
+  .scr { width: 100%; max-width: 940px; max-height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; animation: pop .28s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(2vh) scale(.97); } to { opacity: 1; transform: none; } }
+  .logo { font-family: Impact, "Arial Black", sans-serif; text-transform: uppercase; line-height: .92; font-size: 12vh;
+    letter-spacing: .04em; color: #ffd23f; margin-bottom: 2.5vh;
+    text-shadow: 0 .05em 0 #e0662a, 0 .1em 0 #a8321b, 0 .15em 0 #6b1d10, 0 .24em .25em rgba(0,0,0,.55); }
+  .logo small { display: block; font-size: .46em; letter-spacing: .5em; color: #fff; margin-top: .12em; padding-left: .5em;
+    text-shadow: 0 .08em 0 #1b4f8a, 0 .16em 0 #0e2a4d, 0 .22em .2em rgba(0,0,0,.5); }
+  h2.ttl { font-family: Impact, "Arial Black", sans-serif; font-weight: normal; text-transform: uppercase; letter-spacing: .06em;
+    font-size: 6.6vh; margin: 0 0 1.6vh; color: #ffd23f; text-shadow: 0 .07em 0 #a8321b, 0 .14em .2em rgba(0,0,0,.5); }
+  .btn { font-family: Impact, "Arial Black", sans-serif; text-transform: uppercase; letter-spacing: .05em; font-size: 3.6vh;
+    color: #fff; border: 0; border-radius: 1.8vh; padding: 1.3vh 3.2vh; margin: .7vh .6vh; cursor: pointer; outline: none;
+    background: linear-gradient(#6fdc63, #2f9d2b); text-shadow: 0 .2vh 0 rgba(0,0,0,.35);
+    box-shadow: 0 .7vh 0 #1b6a19, inset 0 .35vh 0 rgba(255,255,255,.45), 0 1.4vh 2.4vh rgba(0,0,0,.4);
+    transition: transform .08s, filter .15s; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: translateY(.6vh); box-shadow: 0 .1vh 0 #1b6a19, inset 0 .35vh 0 rgba(255,255,255,.35); }
+  .btn.big { font-size: 6vh; padding: 1.6vh 9vh; margin-bottom: 2vh; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.04); } }
+  .btn.orange { background: linear-gradient(#ffbf45, #e7860f); box-shadow: 0 .7vh 0 #9b560a, inset 0 .35vh 0 rgba(255,255,255,.5), 0 1.4vh 2.4vh rgba(0,0,0,.4); }
+  .btn.blue { background: linear-gradient(#5db4ff, #2278d6); box-shadow: 0 .7vh 0 #12498a, inset 0 .35vh 0 rgba(255,255,255,.5), 0 1.4vh 2.4vh rgba(0,0,0,.4); }
+  .btn.grey { background: linear-gradient(#9aa7b4, #5f6c79); box-shadow: 0 .7vh 0 #36404a, inset 0 .35vh 0 rgba(255,255,255,.4), 0 1.4vh 2.4vh rgba(0,0,0,.4); }
+  .btn.red { background: linear-gradient(#ff7a6b, #d3342a); box-shadow: 0 .7vh 0 #8a1c15, inset 0 .35vh 0 rgba(255,255,255,.45), 0 1.4vh 2.4vh rgba(0,0,0,.4); }
+  .btn.sm { font-size: 2.8vh; padding: .9vh 2.2vh; }
+  .btn:disabled { filter: grayscale(1) brightness(.75); cursor: not-allowed; transform: none; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; }
+  .ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; margin-right: .35em; }
+  .ic svg { width: 100%; height: 100%; display: block; }
+  .chips { position: absolute; top: 2vh; right: 2vw; }
+  .chip { display: inline-block; background: rgba(0,0,0,.5); border: .3vh solid rgba(255,255,255,.28); border-radius: 99px;
+    padding: .5vh 2vh; margin-left: 1vh; font-family: Impact, "Arial Black", sans-serif; font-size: 3.4vh; letter-spacing: .03em; }
+  .foot { margin-top: 2vh; font-size: 2.1vh; opacity: .6; }
+  .cards { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .card { flex: 1 1 26%; min-width: 150px; max-width: 280px; margin: 1vh; padding: 2vh 1.6vh; box-sizing: border-box;
+    background: linear-gradient(rgba(255,255,255,.17), rgba(255,255,255,.06)); border: .3vh solid rgba(255,255,255,.25);
+    border-radius: 2vh; box-shadow: 0 1vh 2vh rgba(0,0,0,.35); }
+  .card .big-ic { font-size: 8vh; color: #ffd23f; line-height: 1; }
+  .card .nm { font-family: Impact, "Arial Black", sans-serif; font-size: 3.6vh; letter-spacing: .04em; text-transform: uppercase; margin: .6vh 0 .2vh; }
+  .card .ds { font-size: 2.2vh; opacity: .8; min-height: 5.6vh; }
+  .pips { margin: 1vh 0; }
+  .pips span { display: inline-block; width: 1.9vh; height: 1.2vh; margin: 0 .25vh; border-radius: 3px; background: rgba(255,255,255,.22); }
+  .pips span.on { background: linear-gradient(#ffe36b, #ffb300); box-shadow: 0 0 1vh rgba(255,200,0,.7); }
+  .stat { display: inline-block; min-width: 20vh; margin: 1vh; padding: 1.6vh 2.4vh; border-radius: 2vh;
+    background: linear-gradient(rgba(255,255,255,.17), rgba(255,255,255,.06)); border: .3vh solid rgba(255,255,255,.25); }
+  .stat b { display: block; font-family: Impact, "Arial Black", sans-serif; font-weight: normal; font-size: 6vh; letter-spacing: .03em; color: #ffd23f; }
+  .stat small { font-size: 2.1vh; opacity: .8; text-transform: uppercase; letter-spacing: .12em; }
+  .badge { display: inline-block; background: #ff4d3d; border-radius: 99px; padding: .3vh 1.6vh; font-family: Impact, sans-serif; letter-spacing: .08em; font-size: 2.4vh; margin-bottom: 1vh; animation: pulse 1s ease-in-out infinite; }
+  .list { text-align: left; background: rgba(0,0,0,.35); border-radius: 2vh; padding: 1.6vh 3vh; margin-bottom: 1.6vh; line-height: 1.55; }
+  kbd { display: inline-block; background: #e8edf2; color: #222; border-radius: .8vh; border-bottom: .4vh solid #8b96a1; padding: 0 1vh; font-family: inherit; font-weight: bold; font-size: 2.3vh; }
+  .set { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 560px; padding: 1.4vh 2.4vh; margin: .8vh 0;
+    background: rgba(0,0,0,.38); border-radius: 2vh; box-sizing: border-box; }
+  .set input[type=range] { width: 38%; height: 3vh; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ui"><div class="panel" id="panel"></div></div>
+<div id="ui"></div>
 
 <script>
 (() => {
@@ -62,10 +91,10 @@ function hash(a, b) { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263);
  *  Guardado
  * ------------------------------------------------------------------ */
 const SAVE_KEY = 'colinaRacing.v1';
-let save = { coins: 0, best: 0, up: { engine: 0, tank: 0, grip: 0 } };
+let save = { coins: 0, best: 0, up: { engine: 0, tank: 0, grip: 0 }, settings: { music: 0.7, sfx: 1 } };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-  if (s) { save = Object.assign(save, s); save.up = Object.assign({ engine: 0, tank: 0, grip: 0 }, s.up); }
+  if (s) { save = Object.assign(save, s); save.up = Object.assign({ engine: 0, tank: 0, grip: 0 }, s.up); save.settings = Object.assign({ music: 0.7, sfx: 1 }, s.settings); }
 } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -100,12 +129,13 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 function groundY(x) {
   if (x < -300) return BASE - (-300 - x) * 4;          // muro invisible al inicio
   const d = Math.max(x, 0);
-  const k = Math.min(1, d / 20000);                    // dificultad creciente
-  const r = sstep(0, 900, d);                          // arranque llano
-  const h = 150 * k * Math.sin(d / 1100 + 0.5)
-          + (70 + 110 * k) * Math.sin(d / 420 + 1.3)
-          + (30 + 60 * k) * Math.sin(d / 190 + 2.1)
-          + (8 + 25 * k) * Math.sin(d / 80);
+  const k = Math.min(1, d / 9000);                     // dificultad creciente (más rápido)
+  const r = sstep(0, 700, d);                          // arranque llano
+  const h = 170 * k * Math.sin(d / 1100 + 0.5)
+          + (80 + 150 * k) * Math.sin(d / 420 + 1.3)
+          + (35 + 85 * k) * Math.sin(d / 190 + 2.1)
+          + (12 + 40 * k) * Math.sin(d / 80)
+          + k * 40 * Math.pow(Math.abs(Math.sin(d / 310)), 7);   // rampas bruscas
   return BASE - r * h;
 }
 
@@ -114,16 +144,17 @@ function groundY(x) {
  * ------------------------------------------------------------------ */
 const G = 1500, WR = 22, LMAX = 22, K = 130, CD = 14, INERTIA = 2600, DT = 1 / 240;
 const HUBX = 46, HUBY = 4, AIRT = 11000;
-let ENG = 700, VMAX = 700, MU = 1.4, FUEL_MAX = 100;
+let ENG = 620, VMAX = 640, MU = 1.25, FUEL_MAX = 100;
 function applyUpgrades() {
-  ENG = 700 * (1 + 0.10 * save.up.engine);
-  VMAX = 700 * (1 + 0.04 * save.up.engine);
-  MU = 1.4 * (1 + 0.06 * save.up.grip);
+  ENG = 620 * (1 + 0.10 * save.up.engine);
+  VMAX = 640 * (1 + 0.04 * save.up.engine);
+  MU = 1.25 * (1 + 0.06 * save.up.grip);
   FUEL_MAX = 100 * (1 + 0.20 * save.up.tank);
 }
 applyUpgrades();
 
 const inp = { gas: 0, brake: 0 };
+let demoGas = 0, demoStuck = 0;
 let C;                                  // coche
 function newCar() {
   return { x: 120, y: BASE - 80, a: 0, vx: 0, vy: 0, w: 0, wheelRot: [0, 0], comp: [0, 0],
@@ -133,8 +164,9 @@ function newCar() {
 
 function stepCar(dt) {
   const car = C, c = Math.cos(car.a), s = Math.sin(car.a);
-  const fuelOK = car.fuel > 0 && state === 'play';
-  const gas = fuelOK ? inp.gas : 0, brk = state === 'play' ? inp.brake : 0;
+  const live = state === 'play' || state === 'menu';
+  const fuelOK = car.fuel > 0 && live;
+  const gas = fuelOK ? (state === 'menu' ? demoGas : inp.gas) : 0, brk = state === 'play' ? inp.brake : 0;
   let fx = -car.vx * 0.05, fy = G, tq = 0, grounded = 0, headHit = false;
 
   function contact(lx, ly, rad, kind, idx) {
@@ -230,7 +262,7 @@ function genAhead(limit) {
     }
     if (nextGen > nextFuel) {
       const fx = nextFuel + 120; pickups.push({ t: 'fuel', x: fx, y: groundY(fx) - 70, v: 45, r: 0 });
-      nextFuel += 1500 + rng() * 700;
+      nextFuel += 2800 + rng() * 1400;
       if (nextGen < fx + 100) nextGen = fx + 150;
     }
   }
@@ -249,7 +281,7 @@ function resetRun() {
   C = newCar();
   pickups = []; particles = []; popups = []; runCoins = 0;
   rng = mulberry32((Math.random() * 1e9) | 0);
-  nextGen = 600; nextFuel = 1100;
+  nextGen = 600; nextFuel = 1700;
   genAhead(4000);
   camX = C.x - VW * 0.33; camY = C.y - VH * 0.58;
 }
@@ -278,16 +310,21 @@ function update(dt) {
   for (let i = 0; i < n; i++) stepCar(h);
   if (!isFinite(C.x + C.y + C.a)) { resetRun(); return; }
 
-  if (state === 'menu') { C.vx *= 0.9; }
+  if (state === 'menu') {                       // demo automática de fondo para el menú
+    demoGas = C.vx < 340 ? 1 : 0;
+    demoStuck = Math.abs(C.vx) < 25 ? demoStuck + dt : 0;
+    if (C.x > 9000) resetRun();
+    else if (Math.cos(C.a) < 0.25 || demoStuck > 1.5) { C.a = 0; C.w = 0; C.vx = 260; C.vy = 0; C.y = groundY(C.x) - 80; demoStuck = 0; }
+  }
   C.maxX = Math.max(C.maxX, C.x);
   const speed = Math.hypot(C.vx, C.vy);
-  const targetRpm = clamp(0.12 + (state === 'play' ? inp.gas : 0) * 0.35 + Math.abs(C.vx) / VMAX * 0.5, 0, 1);
+  const targetRpm = clamp(0.12 + (state === 'play' ? inp.gas : state === 'menu' ? demoGas : 0) * 0.35 + Math.abs(C.vx) / VMAX * 0.5, 0, 1);
   C.rpm += (targetRpm - C.rpm) * Math.min(1, dt * 7);
 
   if (state === 'play') {
     if (inp.gas || inp.brake) C.started = true;
     // combustible
-    C.fuel = Math.max(0, C.fuel - (0.7 + (inp.gas ? 2.0 : 0)) * dt);
+    C.fuel = Math.max(0, C.fuel - (1.0 + (inp.gas ? 3.0 : 0)) * dt);
     // recoger
     for (const p of pickups) {
       if (p.taken) continue;
@@ -318,7 +355,7 @@ function update(dt) {
   const k = 1 - Math.exp(-5 * dt);
   camX += (tx - camX) * k; camY += (ty - camY) * (1 - Math.exp(-4 * dt));
 
-  engineSound(speed);
+  engineSound(speed); syncMusic();
 }
 
 /* ------------------------------------------------------------------ *
@@ -541,13 +578,13 @@ function render(t) {
   drawBackground();
   ctx.setTransform(DPR * S, 0, 0, DPR * S, -camX * DPR * S, -camY * DPR * S);
   drawTerrain(); drawPickups(t); drawCar(t); drawWorldFx();
-  drawHUD();
+  if (state !== 'menu') drawHUD();
 }
 
 /* ------------------------------------------------------------------ *
  *  Audio (opcional, simple)
  * ------------------------------------------------------------------ */
-let actx = null, eosc = null, egain = null, muted = false;
+let actx = null, eosc = null, egain = null, muted = false, mgain = null, noiseBuf = null, mnext = 0, mstep = 0, musicMode = 'off', lastMVol = -1;
 function audioInit() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try {
@@ -556,10 +593,14 @@ function audioInit() {
     const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
     egain = actx.createGain(); egain.gain.value = 0;
     eosc.connect(lp); lp.connect(egain); egain.connect(actx.destination); eosc.start();
+    mgain = actx.createGain(); mgain.gain.value = 0; mgain.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    mnext = actx.currentTime + 0.1; setInterval(musicTick, 30);
   } catch (e) { actx = null; }
 }
 function beep(f, d, type, v, f2) {
-  if (!actx || muted) return;
+  if (!actx || muted || !save.settings.sfx) return;
   const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
@@ -571,11 +612,69 @@ function sfx(n) {
   else if (n === 'flip') { beep(523, .1, 'square', .05); setTimeout(() => beep(784, .1, 'square', .05), 90); setTimeout(() => beep(1047, .2, 'square', .05), 180); }
   else if (n === 'crash') beep(180, .5, 'sawtooth', .12, 40);
 }
+
+/* ---------------------------- Música procedural ---------------------------- */
+const NOTE_BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const nn = t => { if (t === '_') return 0; const m = /^([A-G])(\d)$/.exec(t); return NOTE_BASE[m[1]] + (parseInt(m[2], 10) + 1) * 12; };
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+const MEL = ('E5 _ G5 _ E5 _ C5 _ D5 _ E5 _ G5 _ _ _ ' + 'A4 _ C5 _ E5 _ C5 _ A4 _ B4 _ C5 _ _ _ ' +
+             'A4 _ C5 _ F5 _ E5 _ D5 _ C5 _ A4 _ _ _ ' + 'B4 _ D5 _ G5 _ F5 _ E5 _ D5 _ B4 _ D5 _').split(' ').map(nn);
+const CHORD = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], ROOT = [48, 45, 41, 43];
+const BASS_OFF = [0, 0, 7, 0, 0, 0, 7, 12];
+
+function mtone(f, t, dur, type, vol) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(mgain); o.start(t); o.stop(t + dur + 0.02);
+}
+function mnoise(t, dur, vol, hp) {
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(mgain); src.start(t); src.stop(t + dur + 0.02);
+}
+function mkick(t) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+  g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  o.connect(g); g.connect(mgain); o.start(t); o.stop(t + 0.2);
+}
+function playStep(sn, t) {
+  const full = musicMode === 'play', bar = (sn >> 4) & 3, st = sn & 15, pass = (sn >> 6) & 1;
+  const ch = CHORD[bar], root = ROOT[bar];
+  if (st % 2 === 0 && (full || st % 4 === 0)) mtone(midi(root + BASS_OFF[st >> 1]), t, full ? 0.2 : 0.4, 'triangle', full ? 0.26 : 0.16);
+  mtone(midi(ch[[0, 1, 2, 1][st & 3]] + 12), t, full ? 0.1 : 0.16, full ? 'square' : 'triangle', full ? 0.03 : 0.05);
+  if (full) {
+    const note = MEL[bar * 16 + st];
+    if (note) mtone(midi(note + (pass ? 12 : 0)), t, 0.26, 'square', 0.05);
+    if (st % 8 === 0 || st === 10) mkick(t);
+    if (st === 4 || st === 12) { mnoise(t, 0.13, 0.16, 1600); mtone(190, t, 0.07, 'triangle', 0.12); }
+    if (st % 2 === 0) mnoise(t, st === 14 ? 0.12 : 0.04, st === 14 ? 0.05 : 0.04, 7000);
+  } else if (st === 0) {
+    for (const n of ch) mtone(midi(n), t, 1.9, 'sine', 0.045);
+  }
+}
+function musicTick() {
+  if (!actx || musicMode === 'off') return;
+  if (actx.state === 'suspended') return;
+  const stepDur = 60 / (musicMode === 'play' ? 138 : 98) / 4;
+  if (mnext < actx.currentTime - 0.5) mnext = actx.currentTime + 0.05;
+  while (mnext < actx.currentTime + 0.15) { playStep(mstep, mnext); mnext += stepDur; mstep = (mstep + 1) % 128; }
+}
+function syncMusic() {
+  if (!actx || !mgain) return;
+  let want = save.settings.music > 0 && !muted ? (state === 'play' ? 'play' : 'menu') : 'off';
+  if (want !== musicMode) { musicMode = want; mnext = actx.currentTime + 0.05; }
+  const v = want === 'off' ? 0 : save.settings.music * 0.6;
+  if (v !== lastMVol) { lastMVol = v; mgain.gain.setTargetAtTime(v, actx.currentTime, 0.08); }
+}
+
 function engineSound(speed) {
   if (!actx || !egain) return;
-  const on = state === 'play' && C.fuel > 0 && !muted;
+  const on = (state === 'play' || state === 'menu') && C.fuel > 0 && !muted && save.settings.sfx;
   eosc.frequency.setTargetAtTime(38 + C.rpm * 95, actx.currentTime, 0.05);
-  egain.gain.setTargetAtTime(on ? 0.035 + (inp.gas ? 0.02 : 0) : 0, actx.currentTime, 0.08);
+  egain.gain.setTargetAtTime(on ? (state === 'menu' ? 0.012 : 0.035 + (inp.gas ? 0.02 : 0)) : 0, actx.currentTime, 0.08);
 }
 
 /* ------------------------------------------------------------------ *
@@ -587,6 +686,7 @@ function recalcInput() {
   inp.gas = (keys.ArrowRight || keys.ArrowUp || keys.KeyD || keys.KeyW || sides.includes('g')) ? 1 : 0;
   inp.brake = (keys.ArrowLeft || keys.ArrowDown || keys.KeyA || keys.KeyS || sides.includes('b')) ? 1 : 0;
 }
+window.addEventListener('pointerdown', () => audioInit(), true);
 window.addEventListener('keydown', e => {
   if (e.repeat) { e.preventDefault(); return; }
   audioInit(); keys[e.code] = true; recalcInput();
@@ -617,54 +717,112 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 /* ------------------------------------------------------------------ *
  *  Menús (DOM)
  * ------------------------------------------------------------------ */
-const ui = document.getElementById('ui'), panel = document.getElementById('panel');
+const ui = document.getElementById('ui');
 const hideUI = () => ui.classList.remove('show');
-const showUI = html => { panel.innerHTML = html; ui.classList.add('show'); };
+const showUI = html => { ui.innerHTML = html; ui.classList.add('show'); };
 const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = () => { audioInit(); fn(); }; };
+const ICON = {
+  play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>',
+  coin: '<circle cx="12" cy="12" r="9.5" fill="#ffcf3a" stroke="#b36b00" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#e09a00" stroke-width="1.8"/>',
+  trophy: '<path d="M7 3h10v6a5 5 0 0 1-10 0zM3.5 4.5H7v3.2a3.2 3.2 0 0 1-3.5-3.2zM20.5 4.5H17v3.2a3.2 3.2 0 0 0 3.5-3.2zM11 14h2v3.5h3.5V20h-9v-2.5H11z" fill="currentColor"/>',
+  wrench: '<path d="M21 6.5a5 5 0 0 1-6.6 4.7L6.2 19.4a2 2 0 0 1-2.8-2.8l8.2-8.2A5 5 0 0 1 17.5 2L14 5.5l1 3.5 3.5 1z" fill="currentColor"/>',
+  gear: '<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g>',
+  help: '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.5 1.1-1.5 2.2" fill="none" stroke="#333" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#333"/>',
+  retry: '<path d="M12 4.5a7.5 7.5 0 1 0 7.5 7.5h-2.7A4.8 4.8 0 1 1 12 7.2V10l4.5-4L12 2z" fill="currentColor"/>',
+  home: '<path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="currentColor"/>',
+  back: '<path d="M15.5 3.5 7 12l8.5 8.5 2-2L11 12l6.5-6.5z" fill="currentColor"/>',
+  engine: '<path d="M3 9h3V6h7v3h3l2 2v1h2v5h-2v2H8v-2H3z" fill="currentColor"/>',
+  tank: '<path d="M6 8h11v13H6zM6 8l4-5h7v5M18 11h3v7h-3" fill="currentColor"/><rect x="9" y="12" width="5" height="2.4" fill="#0006"/>',
+  tire: '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="5.4" fill="#2b3a4a"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+};
+const ico = k => `<span class="ic"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
+const chip = (k, t) => `<span class="chip">${ico(k)}${t}</span>`;
+const VERSION = '1.2';
 
 function showMenu() {
   state = 'menu';
   showUI(`
-    <h1>COLINA RACING</h1>
-    <p>Conduce por las colinas, recoge monedas y combustible… ¡y no te rompas el cuello!</p>
-    <div class="stats">
-      <div class="stat"><b>${fmt(save.coins)}</b><small>Monedas</small></div>
-      <div class="stat"><b>${fmt(save.best)} m</b><small>Récord</small></div>
+    <div class="chips">${chip('coin', fmt(save.coins))}${chip('trophy', fmt(save.best) + ' m')}</div>
+    <div class="scr">
+      <div class="logo">Colina<small>Racing</small></div>
+      <button class="btn big" id="play">${ico('play')}Jugar</button>
+      <div class="row">
+        <button class="btn orange" id="shop">${ico('wrench')}Mejoras</button>
+        <button class="btn blue" id="opts">${ico('gear')}Ajustes</button>
+        <button class="btn grey" id="how">${ico('help')}Ayuda</button>
+      </div>
+      <div class="foot">Versión ${VERSION}</div>
+    </div>`);
+  on('play', startRun); on('shop', () => showShop(showMenu)); on('opts', () => showSettings(showMenu)); on('how', () => showHelp(showMenu));
+}
+function showHelp(back) {
+  showUI(`<div class="scr"><h2 class="ttl">Cómo jugar</h2>
+    <div class="list">
+      <div><kbd>→</kbd> / <kbd>D</kbd> o mitad derecha de la pantalla: <b>acelerar</b></div>
+      <div><kbd>←</kbd> / <kbd>A</kbd> o mitad izquierda: <b>frenar / marcha atrás</b></div>
+      <div>En el <b>aire</b>, acelerar y frenar inclinan el coche: ¡encadena volteretas!</div>
+      <div>Recoge <b>bidones</b> de combustible: son pocos y el depósito se agota rápido.</div>
+      <div>Cuidado: el terreno se vuelve más <b>empinado</b> cuanto más lejos llegues.</div>
+      <div><kbd>Espacio</kbd> pausa · <kbd>R</kbd> reiniciar · <kbd>M</kbd> silencio</div>
     </div>
-    <button id="play">▶ JUGAR</button><button id="shop" class="alt">🔧 Mejoras</button>
-    <p class="hint">Teclado: → / D acelerar · ← / A frenar · en el aire inclinan el coche<br>
-    Táctil: mitad derecha = acelerar, mitad izquierda = frenar · Espacio = pausa · R = reiniciar</p>`);
-  on('play', startRun); on('shop', () => showShop(showMenu));
+    <button class="btn grey" id="back">${ico('back')}Volver</button></div>`);
+  on('back', back);
 }
 function showShop(back) {
-  const rows = Object.keys(UPGRADES).map(k => {
+  const icons = { engine: 'engine', tank: 'tank', grip: 'tire' };
+  const cards = Object.keys(UPGRADES).map(k => {
     const u = UPGRADES[k], lvl = save.up[k], maxed = lvl >= u.max, cost = upCost(k);
-    return `<div class="up"><div><div class="name">${u.name}</div><div class="lvl">${u.desc} · Nivel ${lvl}/${u.max}</div></div>
-      <button data-k="${k}" ${maxed || save.coins < cost ? 'disabled' : ''}>${maxed ? 'MAX' : '🪙 ' + fmt(cost)}</button></div>`;
+    let pips = ''; for (let i = 0; i < u.max; i++) pips += `<span class="${i < lvl ? 'on' : ''}"></span>`;
+    return `<div class="card"><div class="big-ic">${ico(icons[k])}</div><div class="nm">${u.name}</div><div class="ds">${u.desc}</div>
+      <div class="pips">${pips}</div>
+      <button class="btn orange sm" data-k="${k}" ${maxed || save.coins < cost ? 'disabled' : ''}>${maxed ? 'Máximo' : ico('coin') + fmt(cost)}</button></div>`;
   }).join('');
-  showUI(`<h2>Mejoras</h2><p>Monedas: <b>🪙 ${fmt(save.coins)}</b></p>${rows}<button id="back" class="grey">← Volver</button>`);
-  panel.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
+  showUI(`<div class="chips">${chip('coin', fmt(save.coins))}</div>
+    <div class="scr"><h2 class="ttl">Mejoras</h2><div class="cards">${cards}</div>
+    <button class="btn grey" id="back">${ico('back')}Volver</button></div>`);
+  ui.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, cost = upCost(k);
     if (save.coins >= cost && save.up[k] < UPGRADES[k].max) { save.coins -= cost; save.up[k]++; persist(); applyUpgrades(); sfx('coin'); showShop(back); }
   });
   on('back', back);
 }
+function showSettings(back, armed) {
+  const st = save.settings;
+  showUI(`<div class="scr"><h2 class="ttl">Ajustes</h2>
+    <div class="set"><span>Música</span><input type="range" id="mus" min="0" max="100" value="${Math.round(st.music * 100)}"></div>
+    <div class="set"><span>Efectos y motor</span><button class="btn sm ${st.sfx ? '' : 'grey'}" id="sfx" style="margin:0">${st.sfx ? 'Activados' : 'Silenciados'}</button></div>
+    <div class="set"><span>Progreso guardado</span><button class="btn sm red" id="reset" style="margin:0">${armed ? '¿Seguro? Pulsa otra vez' : 'Borrar'}</button></div>
+    <button class="btn grey" id="back">${ico('back')}Volver</button></div>`);
+  const m = document.getElementById('mus');
+  m.oninput = () => { st.music = m.value / 100; audioInit(); syncMusic(); };
+  m.onchange = persist;
+  on('sfx', () => { st.sfx = st.sfx ? 0 : 1; persist(); showSettings(back); if (st.sfx) sfx('coin'); });
+  on('reset', () => {
+    if (!armed) { showSettings(back, true); return; }
+    save.coins = 0; save.best = 0; save.up = { engine: 0, tank: 0, grip: 0 }; persist(); applyUpgrades(); showSettings(back);
+  });
+  on('back', back);
+}
 function showOver(d, newBest) {
-  showUI(`
-    <h2>${overReason}</h2>
-    <div class="stats">
-      <div class="stat"><b>${fmt(d)} m</b><small>Distancia${newBest ? ' · ¡NUEVO RÉCORD!' : ''}</small></div>
-      <div class="stat"><b>🪙 ${fmt(runCoins)}</b><small>Monedas ganadas</small></div>
-    </div>
-    <p>Total: 🪙 ${fmt(save.coins)}</p>
-    <button id="again">↻ Reintentar</button><button id="shop" class="alt">🔧 Mejoras</button><button id="menu" class="grey">Menú</button>`);
+  showUI(`<div class="chips">${chip('coin', fmt(save.coins))}</div>
+    <div class="scr"><h2 class="ttl">${overReason}</h2>
+    ${newBest ? '<div class="badge">¡NUEVO RÉCORD!</div>' : ''}
+    <div><div class="stat"><b>${fmt(d)} m</b><small>Distancia</small></div><div class="stat"><b>+${fmt(runCoins)}</b><small>Monedas</small></div>
+    <div class="stat"><b>${fmt(save.best)} m</b><small>Récord</small></div></div>
+    <button class="btn big" id="again" style="animation:none">${ico('retry')}Reintentar</button>
+    <div class="row"><button class="btn orange" id="shop">${ico('wrench')}Mejoras</button><button class="btn grey" id="menu">${ico('home')}Menú</button></div></div>`);
   on('again', startRun); on('shop', () => showShop(() => showOver(d, newBest))); on('menu', () => { resetRun(); showMenu(); });
 }
 function togglePause() {
   if (state === 'play') {
     state = 'pause'; ptrs.clear(); recalcInput();
-    showUI(`<h2>Pausa</h2><button id="resume">▶ Continuar</button><button id="restart" class="alt">↻ Reiniciar</button><button id="menu" class="grey">Menú</button>`);
-    on('resume', togglePause); on('restart', startRun); on('menu', () => { resetRun(); showMenu(); });
+    const pauseUI = () => { showUI(`<div class="scr"><h2 class="ttl">Pausa</h2>
+      <button class="btn big" id="resume" style="animation:none">${ico('play')}Continuar</button>
+      <div class="row"><button class="btn orange" id="restart">${ico('retry')}Reiniciar</button>
+      <button class="btn blue" id="opts">${ico('gear')}Ajustes</button>
+      <button class="btn grey" id="menu">${ico('home')}Menú</button></div></div>`);
+      on('resume', togglePause); on('restart', startRun); on('opts', () => showSettings(pauseUI)); on('menu', () => { resetRun(); showMenu(); }); };
+    pauseUI();
   } else if (state === 'pause') { state = 'play'; hideUI(); }
 }
 
