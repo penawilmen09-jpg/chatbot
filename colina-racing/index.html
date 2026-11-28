@@ -1355,6 +1355,13 @@ function recalcInput() {
   inp.gas = (keys.ArrowRight || keys.ArrowUp || keys.KeyD || keys.KeyW || sides.includes('g')) ? 1 : 0;
   inp.brake = (keys.ArrowLeft || keys.ArrowDown || keys.KeyA || keys.KeyS || sides.includes('b')) ? 1 : 0;
 }
+// Al salir de la app (segundo plano) se silencia todo el audio; al volver se reanuda
+function appSuspend() { try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {} }
+function appResume() { try { if (actx && actx.state === 'suspended' && !document.hidden) actx.resume(); } catch (e) {} }
+window.__appPause = () => { appSuspend(); if (state === 'play') togglePause(); persist(); };
+window.__appResume = appResume;
+document.addEventListener('visibilitychange', () => { if (document.hidden) appSuspend(); else appResume(); });
+window.addEventListener('pagehide', appSuspend);
 window.addEventListener('pointerdown', () => audioInit(), true);
 window.addEventListener('pagehide', persist);
 window.addEventListener('keydown', e => {
@@ -1413,7 +1420,7 @@ const ICON = {
 };
 const ico = k => `<span class="ic"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
 const chip = (k, t) => `<span class="chip">${ico(k)}${t}</span>`;
-const VERSION = '2.0';
+const VERSION = '2.1';
 const pct = v => Math.round(clamp(v, 0, 1) * 100);
 
 /* --- avisos y confirmaciones --- */
@@ -1680,7 +1687,7 @@ window.__hcr = {
   get car() { return C; }, get state() { return state; }, get runCoins() { return runCoins; },
   start: startRun, input(g, b) { inp.gas = g; inp.brake = b; },
   sim(sec, g, b) { inp.gas = g; inp.brake = b; for (let i = 0; i < sec * 60; i++) update(1 / 60); },
-  groundY, VEHICLES, WORLDS, UPG_CATS,
+  groundY, VEHICLES, WORLDS, UPG_CATS, get audio() { return actx ? actx.state : 'none'; },
   get save() { return save; }, get load() { return LOAD; }, get world() { return WORLD; },
   api: { buyVehicle, selectVehicle, buyWorld, selectWorld, buyUpgrade, upgCost, computeLoadout, applyLoadout, resetRun, owns, ownsWorld, persist },
 };
