@@ -91,6 +91,13 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 35]
+        gpu: [swiftshader_indirect]
+        include:
+          # same phone with the GPU emulated inside Android: tells an emulator
+          # graphics crash apart from a problem in the game
+          - api-level: 35
+            gpu: guest
+            tag: '-gpuguest'
     steps:
       - uses: actions/checkout@v4
 
@@ -112,7 +119,8 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: bash hilo-a-hilo/tests/android-immersive.sh apk/HiloAHilo.apk ${{ matrix.api-level }} device-shots
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          script: bash hilo-a-hilo/tests/android-immersive.sh apk/HiloAHilo.apk ${{ matrix.api-level }}${{ matrix.tag }} device-shots
 
       - name: Runner memory and kernel messages (to tell an emulator crash from a game error)
         if: always()
@@ -123,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-check-api${{ matrix.api-level }}
+          name: device-check-api${{ matrix.api-level }}${{ matrix.tag }}
           path: device-shots
 
       - name: Attach screenshots to the release
