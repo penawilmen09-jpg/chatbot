@@ -28,6 +28,15 @@ android {
     }
 
     signingConfigs {
+        // Fixed test key kept in the repository so every test APK has the same
+        // signature and installs over the previous one without uninstalling.
+        // It is NOT the Google Play key: Play builds use the upload key below.
+        pruebas {
+            storeFile file('llave-pruebas.jks')
+            storePassword 'hiloahilo'
+            keyAlias 'pruebas'
+            keyPassword 'hiloahilo'
+        }
         upload {
             if (keystoreFile) {
                 storeFile file(keystoreFile)
@@ -42,8 +51,8 @@ android {
         release {
             minifyEnabled false
             // With an upload key configured, release builds are signed for Google Play.
-            // Without one, they use the debug key so the APK still installs for testing.
-            signingConfig keystoreFile ? signingConfigs.upload : signingConfigs.debug
+            // Without one, they use the fixed test key so updates install over the old APK.
+            signingConfig keystoreFile ? signingConfigs.upload : signingConfigs.pruebas
         }
     }
 

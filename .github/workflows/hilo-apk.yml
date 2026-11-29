@@ -52,7 +52,7 @@ jobs:
             echo "HILO_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "Firmando con la llave de subida."
           else
-            echo "Sin llave de subida: la APK se firma con una llave de prueba."
+            echo "Sin llave de subida: la APK se firma con la llave fija de pruebas (se instala encima de la anterior)."
           fi
 
       - name: Build APK (and AAB when signed for Play)
