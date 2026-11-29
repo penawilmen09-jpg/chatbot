@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A wooden spool wound with red thread, on the 108dp adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#8D5A2F" android:pathData="M30,70 h48 a6,6 0,0 1,0 12 h-48 a6,6 0,0 1,0 -12z"/>
+    <path android:fillColor="#E2453C" android:pathData="M38,36 h32 v36 h-32z"/>
+    <path android:strokeColor="#8F221C" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M38,44 L70,47 M38,52 L70,55 M38,60 L70,63"/>
+    <path android:fillColor="#F07068" android:pathData="M42,36 h6 v36 h-6z"/>
+    <path android:fillColor="#D9A06A" android:pathData="M30,26 h48 a6,6 0,0 1,0 12 h-48 a6,6 0,0 1,0 -12z"/>
+    <path android:fillColor="#8D5A2F" android:pathData="M50,30 h8 a2,2 0,0 1,0 4 h-8 a2,2 0,0 1,0 -4z"/>
+    <path android:strokeColor="#E2453C" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M70,58 C82,62 84,74 76,84"/>
+</vector>

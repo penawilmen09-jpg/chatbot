@@ -1,0 +1,51 @@
+name: Hilo a Hilo APK
+
+on:
+  push:
+    branches: [ccr-516754bc-r7y9r2]
+    paths:
+      - 'hilo-a-hilo/**'
+      - '.github/workflows/hilo-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hilo-a-hilo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk HiloAHilo.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HiloAHilo-apk
+          path: hilo-a-hilo/HiloAHilo.apk
+
+      - name: Publish as a pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hilo-a-hilo-build-${{ github.run_number }}
+          name: Hilo a Hilo (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: APK del juego Hilo a Hilo. Descárgala en el teléfono y ábrela para instalar.
+          files: hilo-a-hilo/HiloAHilo.apk
