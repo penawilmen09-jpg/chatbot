@@ -9,7 +9,7 @@ var R=H.rules,PAL=H.PAL,TICK=75;
 var cv,ctx,cb={};
 var def=null,rs=null,state='idle',acc=0,needle=false,boostsUsed=0,endTimer=null;
 var lay=null,dpr=1,sizeKey='',staticLayer=null,stitchSpr={},ballCache={},frameStyle=null;
-var vis={},threads=[],parts=[],ghosts=[],intro=1,flash=0,hint=null,shakeT=0;
+var vis={},threads=[],parts=[],ghosts=[],intro=1,flash=0,hint=null,shakeT=0,dirty=true,lastKey='';
 var MAX_PARTS=160;
 
 var ease=function(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2};
@@ -27,14 +27,14 @@ function start(n){
   if(!def)throw new Error('El nivel '+n+' no existe');
   rs=R.create(def);
   if(!rs.total)throw new Error('El nivel '+n+' no tiene puntadas');
-  vis={};threads=[];parts=[];ghosts=[];needle=false;boostsUsed=0;intro=0;flash=0;hint=null;acc=0;state='play';sizeKey='';
+  vis={};threads=[];parts=[];ghosts=[];needle=false;boostsUsed=0;intro=0;dirty=true;flash=0;hint=null;acc=0;state='play';sizeKey='';
   frameStyle=H.economy?H.economy.frameStyle():null;
   emit();return def;
 }
 function stop(){clearTimeout(endTimer);endTimer=null;state='idle';needle=false;hint=null}
 function pause(){if(state==='play'){state='paused';return true}return false}
 function resume(){if(state==='paused')state='play'}
-function emit(){if(cb.onChange)cb.onChange()}
+function emit(){dirty=true;if(cb.onChange)cb.onChange()}
 
 // ---------- layout ----------
 function ensureLayout(){
@@ -355,11 +355,22 @@ function continueWithUndo(){
   state='play';if(!boost('undo')){state='over';return false}return true;
 }
 
+// Something on the board is moving, so the next frame must be drawn.
+function animating(){
+  if(intro<1||flash>0||shakeT>0||hint||parts.length||threads.length||ghosts.length||state==='ending')return true;
+  for(var id in vis){var v=vis[id];if(v.fly<1||v.land<1||v.pulse>0)return true}
+  return state==='play'&&R.canPull(rs);
+}
 function frame(dt){
   if(!rs||state==='idle')return;
   if(!ensureLayout())return;
   if(state!=='paused')step(dt);
   else intro=Math.min(1,intro+dt/520);   // the board still appears behind a dialog
+  // Redraw only when something changed: a still or paused board costs nothing,
+  // which saves battery and keeps slow phones (and software rendering) responsive.
+  if(sizeKey!==lastKey){lastKey=sizeKey;dirty=true}
+  if(!dirty&&!animating())return;
+  dirty=animating();
   draw();
 }
 

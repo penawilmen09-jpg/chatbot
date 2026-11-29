@@ -172,6 +172,9 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) enterImmersive();
+        // notification shade, purchase sheet or a system dialog on top: pause the game
+        // so it stops animating while the player is not looking at it
+        else if (web != null) web.evaluateJavascript("window.hiloPause && window.hiloPause()", null);
     }
 
     // The game answers true if it handled Back (closed a dialog, paused, or changed screen).
@@ -189,12 +192,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (web != null) web.evaluateJavascript("window.hiloPause && window.hiloPause()", null);
+        if (web != null) {
+            web.evaluateJavascript("window.hiloPause && window.hiloPause()", null);
+            web.onPause();          // stop WebView drawing and animations in the background
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) web.onResume();
         enterImmersive();
         if (web != null) web.evaluateJavascript("window.hiloResume && window.hiloResume()", null);
         if (billing != null) billing.restore();   // completes purchases that were pending
