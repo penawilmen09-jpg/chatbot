@@ -47,83 +47,107 @@ function ensureLayout(){
   ballCache={};buildStatic();buildStitches();
   return true;
 }
+// Layout: a big knitted board almost as wide as the screen, one row of pockets
+// with a "+" pocket at the end, and the box as a grid of tiles on a dark panel.
+var TRAY_ROWS=5,TRAY_PAD=10;
 function computeLayout(W,Hh,key){
   sizeKey=key;
   cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
-  var frame=Math.round(Math.max(10,Math.min(16,W*.032)));
-  var cs=Math.max(6,Math.floor(Math.min((W-2*frame-20)/rs.cols,(Hh*.47-2*frame-14)/rs.rows)));
-  var pw=cs*rs.cols,ph=cs*rs.rows,px=Math.round((W-pw)/2),py=frame+14;
-  var ss=Math.min(56,(W-16)/R.MAX_SLOTS-6),slotY=py+ph+frame+16;
+  var frame=8;
+  var cs=Math.max(6,Math.floor((W-2*frame-6)/rs.cols));
+  var rh=Math.max(5,Math.min(cs,Math.floor((Hh*.5-2*frame-10)/(rs.rows+.2))));
+  if(rh<cs*.72){cs=Math.max(6,Math.floor(rh/.72));rh=Math.floor(cs*.72)}   // never squash rows too much
+  var pw=cs*rs.cols,ph=rh*rs.rows,px=Math.round((W-pw)/2),py=frame+8;
+  var plus=rs.slotCap<R.MAX_SLOTS?1:0;
+  var ss=Math.min(50,(W-24)/(rs.slotCap+plus)-6),slotY=py+ph+frame+rh*.2+14;
   var tc=rs.tray.length,depth=1;rs.tray.forEach(function(c){depth=Math.max(depth,c.length)});
-  var areaTop=slotY+ss+22,area=Math.max(60,Hh-areaTop-6);
-  var tw=Math.min(74,(W-32)/tc),th=Math.min(tw*1.02,(area-22)/depth);
-  var trayH=Math.min(area,th*(depth+.6)+24),trayTop=areaTop+Math.max(0,(area-trayH)*.35);
-  lay={W:W,H:Hh,cs:cs,px:px,py:py,pw:pw,ph:ph,frame:frame,slotY:slotY,ss:ss,trayTop:trayTop,trayH:trayH,tw:tw,th:th,tx:(W-tw*tc)/2,depth:depth};
+  var vr=Math.min(depth,TRAY_ROWS);
+  var areaTop=slotY+ss+18,area=Math.max(60,Hh-areaTop-4);
+  var t=Math.floor(Math.min(70,(W-40)/tc,(area-2*TRAY_PAD)/vr));
+  var trayH=t*vr+2*TRAY_PAD,trayTop=areaTop+Math.max(0,(area-trayH)*.25);
+  lay={W:W,H:Hh,cs:cs,rh:rh,px:px,py:py,pw:pw,ph:ph,frame:frame,slotY:slotY,ss:ss,plus:plus,trayTop:trayTop,trayH:trayH,tw:t,th:t,
+    tx:Math.round((W-t*tc)/2),depth:vr};
 }
-function slotPos(i){var n=rs.slotCap,gap=6,w=n*lay.ss+(n-1)*gap,x0=(lay.W-w)/2;return {x:x0+i*(lay.ss+gap)+lay.ss/2,y:lay.slotY+lay.ss/2}}
-function trayPos(c,j){return {x:lay.tx+c*lay.tw+lay.tw/2,y:lay.trayTop+12+j*lay.th+lay.th/2}}
-function cellPos(r,c){return {x:lay.px+c*lay.cs+lay.cs/2,y:lay.py+r*lay.cs+lay.cs/2}}
-function ballSize(){return Math.min(lay.tw,lay.th)*.9}
+function slotPos(i){var n=rs.slotCap+lay.plus,gap=6,w=n*lay.ss+(n-1)*gap,x0=(lay.W-w)/2;return {x:x0+i*(lay.ss+gap)+lay.ss/2,y:lay.slotY+lay.ss/2}}
+function plusPos(){return slotPos(rs.slotCap)}
+function trayPos(c,j){return {x:lay.tx+c*lay.tw+lay.tw/2,y:lay.trayTop+TRAY_PAD+j*lay.th+lay.th/2}}
+function cellPos(r,c){return {x:lay.px+c*lay.cs+lay.cs/2,y:lay.py+r*lay.rh+lay.rh/2}}
+function ballSize(){return lay.tw*.86}
 
 // ---------- cached layers ----------
 function makeCanvas(w,h){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*dpr));c.height=Math.max(1,Math.round(h*dpr));var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return [c,x]}
 function buildStatic(){
   var L=lay,W=L.W,Hh=L.H,px=L.px,py=L.py,pw=L.pw,ph=L.ph,frame=L.frame,cs=L.cs;
   var fs=frameStyle||{a:'#a983ff',b:'#8054D9',c:'#5b37a8',edge:'#3b2380',lip:'#4a2c96'};
-  var cx=makeCanvas(W,Hh),c=cx[0],x=cx[1];
-  var sp=x.createRadialGradient(W/2,py+ph*.45,10,W/2,py+ph*.45,Math.max(W,ph)*.85);
-  sp.addColorStop(0,'rgba(160,120,255,.30)');sp.addColorStop(1,'rgba(160,120,255,0)');x.fillStyle=sp;x.fillRect(0,0,W,Hh);
-  var fx0=px-frame,fy0=py-frame,fw=pw+2*frame,fh=ph+2*frame,fr=frame+10;
-  x.save();x.shadowColor='rgba(8,4,30,.55)';x.shadowBlur=22;x.shadowOffsetY=10;x.fillStyle=fs.edge;rr(x,fx0,fy0+4,fw,fh,fr);x.fill();x.restore();
-  var g=x.createLinearGradient(0,fy0,0,fy0+fh);g.addColorStop(0,fs.a);g.addColorStop(.45,fs.b);g.addColorStop(1,fs.c);
+  var cx=makeCanvas(W,Hh),c=cx[0],x=cx[1],i;
+  // board: thin rounded frame
+  var rh=L.rh,fx0=px-frame,fy0=py-frame,fw=pw+2*frame,fh=ph+2*frame+rh*.2,fr=14;
+  x.save();x.shadowColor='rgba(8,4,30,.5)';x.shadowBlur=18;x.shadowOffsetY=8;x.fillStyle=fs.edge;rr(x,fx0,fy0+3,fw,fh,fr);x.fill();x.restore();
+  var g=x.createLinearGradient(fx0,0,fx0+fw,0);g.addColorStop(0,fs.c);g.addColorStop(.06,fs.a);g.addColorStop(.5,fs.b);g.addColorStop(.94,fs.a);g.addColorStop(1,fs.c);
   x.fillStyle=g;rr(x,fx0,fy0,fw,fh,fr);x.fill();
-  var hl=x.createLinearGradient(0,fy0,0,fy0+frame*1.6);hl.addColorStop(0,'rgba(255,255,255,.55)');hl.addColorStop(1,'rgba(255,255,255,0)');
-  x.save();rr(x,fx0,fy0,fw,fh,fr);x.clip();x.fillStyle=hl;x.fillRect(fx0,fy0,fw,frame*1.6);x.restore();
-  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;rr(x,fx0+1,fy0+1,fw-2,fh-2,fr-1);x.stroke();
-  x.fillStyle=fs.lip;rr(x,px-4,py-4,pw+8,ph+8,8);x.fill();
-  var cg=x.createLinearGradient(0,fy0-10,0,fy0+4);cg.addColorStop(0,'#fff0b3');cg.addColorStop(.5,'#FFD34E');cg.addColorStop(1,'#c9971e');
-  x.fillStyle=cg;rr(x,W/2-18,fy0-9,36,14,7);x.fill();x.fillStyle='rgba(120,80,0,.35)';rr(x,W/2-6,fy0-5,12,6,3);x.fill();
-  // aida cloth: weave, holes, inner shadow
-  x.fillStyle='#f8f2e7';x.fillRect(px,py,pw,ph);
-  x.fillStyle='rgba(120,100,160,.07)';
-  for(var i=0;i<=rs.cols*2;i++)x.fillRect(px+i*cs/2,py,1,ph);
-  for(i=0;i<=rs.rows*2;i++)x.fillRect(px,py+i*cs/2,pw,1);
-  x.fillStyle='rgba(90,70,130,.25)';
-  for(var r=0;r<=rs.rows;r++)for(var k=0;k<=rs.cols;k++)x.fillRect(px+k*cs-1,py+r*cs-1,2,2);
-  var ins=x.createLinearGradient(0,py,0,py+12);ins.addColorStop(0,'rgba(40,20,90,.3)');ins.addColorStop(1,'rgba(40,20,90,0)');x.fillStyle=ins;x.fillRect(px,py,pw,12);
+  x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1.2;rr(x,fx0+.6,fy0+.6,fw-1.2,fh-1.2,fr-1);x.stroke();
+  // empty knitting under the stitches (what shows when a stitch is pulled out)
+  x.fillStyle='#2b2566';x.fillRect(px,py,pw,ph+rh*.2);
+  x.strokeStyle='rgba(169,131,255,.22)';x.lineWidth=Math.max(1,cs*.06);x.lineCap='round';
+  for(var r=0;r<rs.rows;r++)for(var k=0;k<rs.cols;k++){var ox=px+k*cs,oy=py+r*rh;
+    x.beginPath();x.moveTo(ox+cs*.14,oy+rh*.18);x.lineTo(ox+cs*.5,oy+rh*.92);x.lineTo(ox+cs*.86,oy+rh*.18);x.stroke()}
+  var ins=x.createLinearGradient(0,py,0,py+rh*.8);ins.addColorStop(0,'rgba(10,5,35,.45)');ins.addColorStop(1,'rgba(10,5,35,0)');x.fillStyle=ins;x.fillRect(px,py,pw,rh*.8);
+  // pockets: one row, rounded wells
   for(i=0;i<rs.slotCap;i++){var p=slotPos(i),s=L.ss;
-    x.fillStyle='rgba(10,6,40,.55)';rr(x,p.x-s/2,p.y-s/2,s,s,15);x.fill();
-    var wg=x.createLinearGradient(0,p.y-s/2,0,p.y+s/2);wg.addColorStop(0,'rgba(0,0,0,.35)');wg.addColorStop(.35,'rgba(0,0,0,0)');wg.addColorStop(1,'rgba(255,255,255,.08)');
-    x.fillStyle=wg;rr(x,p.x-s/2,p.y-s/2,s,s,15);x.fill();
-    x.strokeStyle='rgba(190,170,255,.35)';x.lineWidth=1.5;rr(x,p.x-s/2+.75,p.y-s/2+.75,s-1.5,s-1.5,14);x.stroke();}
-  var bw=L.tw*rs.tray.length+20;
-  x.save();x.shadowColor='rgba(8,4,30,.45)';x.shadowBlur=18;x.shadowOffsetY=8;x.fillStyle='rgba(44,34,104,.9)';rr(x,L.tx-10,L.trayTop,bw,L.trayH,22);x.fill();x.restore();
-  var bg=x.createLinearGradient(0,L.trayTop,0,L.trayTop+L.trayH);bg.addColorStop(0,'rgba(255,255,255,.1)');bg.addColorStop(1,'rgba(255,255,255,.02)');
-  x.fillStyle=bg;rr(x,L.tx-10,L.trayTop,bw,L.trayH,22);x.fill();
-  x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=1.5;rr(x,L.tx-9.25,L.trayTop+.75,bw-1.5,L.trayH-1.5,21);x.stroke();
+    x.fillStyle='rgba(10,6,40,.5)';rr(x,p.x-s/2,p.y-s/2,s,s,12);x.fill();
+    var wg=x.createLinearGradient(0,p.y-s/2,0,p.y+s/2);wg.addColorStop(0,'rgba(0,0,0,.35)');wg.addColorStop(.4,'rgba(0,0,0,0)');wg.addColorStop(1,'rgba(255,255,255,.1)');
+    x.fillStyle=wg;rr(x,p.x-s/2,p.y-s/2,s,s,12);x.fill();
+    x.strokeStyle='rgba(190,170,255,.4)';x.lineWidth=1.4;rr(x,p.x-s/2+.7,p.y-s/2+.7,s-1.4,s-1.4,11);x.stroke()}
+  // the "+" pocket at the end of the row (adds a pocket: the Hueco power-up)
+  if(L.plus){var q=plusPos(),t=L.ss;
+    x.fillStyle='#1E93B0';rr(x,q.x-t/2,q.y-t/2+3,t,t,12);x.fill();
+    var pg=x.createLinearGradient(0,q.y-t/2,0,q.y+t/2);pg.addColorStop(0,'#8BE6F7');pg.addColorStop(1,'#37C9E8');
+    x.fillStyle=pg;rr(x,q.x-t/2,q.y-t/2,t,t,12);x.fill();
+    x.fillStyle='rgba(255,255,255,.35)';rr(x,q.x-t/2+4,q.y-t/2+3,t-8,t*.32,8);x.fill();
+    x.strokeStyle='#ffffff';x.lineWidth=Math.max(3,t*.12);x.lineCap='round';
+    x.beginPath();x.moveTo(q.x-t*.2,q.y);x.lineTo(q.x+t*.2,q.y);x.moveTo(q.x,q.y-t*.2);x.lineTo(q.x,q.y+t*.2);x.stroke()}
+  // the box: dark panel with a grid of light tiles
+  var tc=rs.tray.length,bw=L.tw*tc+2*TRAY_PAD;
+  x.save();x.shadowColor='rgba(8,4,30,.5)';x.shadowBlur=18;x.shadowOffsetY=8;x.fillStyle='#1d1946';rr(x,L.tx-TRAY_PAD,L.trayTop,bw,L.trayH,20);x.fill();x.restore();
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1.4;rr(x,L.tx-TRAY_PAD+.7,L.trayTop+.7,bw-1.4,L.trayH-1.4,19);x.stroke();
+  for(var cc=0;cc<tc;cc++)for(var jj=0;jj<L.depth;jj++){var tp=trayPos(cc,jj),ts=L.tw-6,tx0=tp.x-ts/2,ty0=tp.y-ts/2;
+    x.fillStyle='#b9addf';rr(x,tx0,ty0+3,ts,ts,10);x.fill();
+    var tg=x.createLinearGradient(0,ty0,0,ty0+ts);tg.addColorStop(0,'#f4f1ff');tg.addColorStop(1,'#ddd5fa');
+    x.fillStyle=tg;rr(x,tx0,ty0,ts,ts,10);x.fill();
+    x.fillStyle='rgba(255,255,255,.7)';rr(x,tx0+3,ty0+2,ts-6,ts*.18,6);x.fill()}
   staticLayer=c;
 }
-// Cross stitch with visible fibres; knot variant has a raised knot in the middle.
-function drawStitch(x,cs,col,knot){
-  var m=cs*.19,lw=Math.max(2.2,cs*.32),rnd=srand(col.charCodeAt(1)*31+cs);
-  x.lineCap='round';
-  x.lineWidth=lw;x.strokeStyle='rgba(30,15,60,.28)';
-  x.beginPath();x.moveTo(m,m+2);x.lineTo(cs-m,cs-m+2);x.moveTo(cs-m,m+2);x.lineTo(m,cs-m+2);x.stroke();
-  x.strokeStyle=shade(col,-.22);x.beginPath();x.moveTo(m,m);x.lineTo(cs-m,cs-m);x.stroke();
-  var gu=x.createLinearGradient(m,m,cs-m,cs-m);gu.addColorStop(0,shade(col,.3));gu.addColorStop(.55,col);gu.addColorStop(1,shade(col,-.2));
-  x.strokeStyle=gu;x.beginPath();x.moveTo(cs-m,m);x.lineTo(m,cs-m);x.stroke();
-  // fibre twist: short diagonal ticks across each strand
-  x.lineWidth=Math.max(.7,lw*.14);
-  for(var i=1;i<6;i++){var t=i/6,ax=cs-m-(cs-2*m)*t,ay=m+(cs-2*m)*t,d=lw*.42;
-    x.strokeStyle=i%2?'rgba(255,255,255,.35)':'rgba(0,0,0,.14)';x.beginPath();x.moveTo(ax-d*.5,ay-d*.7);x.lineTo(ax+d*.5,ay+d*.7);x.stroke();
-    var bx=m+(cs-2*m)*t,by=m+(cs-2*m)*t;x.strokeStyle='rgba(0,0,0,.12)';x.beginPath();x.moveTo(bx+d*.5,by-d*.7);x.lineTo(bx-d*.5,by+d*.7);x.stroke()}
-  x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(cs*.46,cs*.44,Math.max(.8,lw*.13),0,7);x.fill();
+// Knit stitch: two plump loops leaning into a V, lit from the top, with fibre
+// lines; it is taller than its cell so each row overlaps the one above (like
+// real knitting). The knot variant has a raised bobble.
+var KNIT_H=1.34,KNIT_OY=.17;
+function drawStitch(x,cs,col,knot,rh){
+  rh=rh||cs;var oy=rh*KNIT_OY,sy=rh/cs;
+  x.save();x.translate(0,oy);x.scale(1,sy);         // draw in a square cs x cs, stretched to the row height
+  [-1,1].forEach(function(side){
+    var cxp=cs*(.5+side*.235),cyp=cs*.5,rx=cs*.27,ry=cs*.6,rot=side*.36;
+    x.save();x.translate(cxp,cyp+cs*.06);x.rotate(rot);
+    x.fillStyle='rgba(10,5,35,.38)';x.beginPath();x.ellipse(0,cs*.04,rx,ry,0,0,7);x.fill();
+    x.restore();
+    x.save();x.translate(cxp,cyp);x.rotate(rot);
+    var g=x.createLinearGradient(-rx,-ry,rx*.6,ry);g.addColorStop(0,shade(col,.36));g.addColorStop(.45,col);g.addColorStop(1,shade(col,-.32));
+    x.fillStyle=g;x.beginPath();x.ellipse(0,0,rx,ry,0,0,7);x.fill();
+    x.strokeStyle=shade(col,-.42);x.lineWidth=Math.max(.8,cs*.04);x.stroke();
+    // twisted-yarn fibres along the loop
+    x.strokeStyle='rgba(0,0,0,.14)';x.lineWidth=Math.max(.6,cs*.028);
+    for(var f=-1;f<=1;f+=2){x.beginPath();x.ellipse(f*rx*.38,0,rx*.38,ry*.84,0,-1.25,1.25);x.stroke()}
+    x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=Math.max(.9,cs*.055);
+    x.beginPath();x.ellipse(-rx*.2,-ry*.1,rx*.45,ry*.66,0,Math.PI*1.08,Math.PI*1.52);x.stroke();
+    x.restore();
+  });
   if(knot){
-    var kr=cs*.2;x.fillStyle=shade(col,-.45);x.beginPath();x.arc(cs/2,cs/2+1.2,kr,0,7);x.fill();
-    var kg=x.createRadialGradient(cs/2-kr*.35,cs/2-kr*.35,kr*.1,cs/2,cs/2,kr);kg.addColorStop(0,shade(col,.45));kg.addColorStop(1,shade(col,-.15));
-    x.fillStyle=kg;x.beginPath();x.arc(cs/2,cs/2,kr,0,7);x.fill();
-    x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1;x.beginPath();x.arc(cs/2,cs/2,kr*.6,0.4,2.6);x.stroke();
+    var kr=cs*.24,kc=cs*.42;
+    x.fillStyle='rgba(10,5,35,.42)';x.beginPath();x.arc(cs/2,kc+2,kr,0,7);x.fill();
+    var kg=x.createRadialGradient(cs/2-kr*.35,kc-kr*.35,kr*.1,cs/2,kc,kr);kg.addColorStop(0,shade(col,.5));kg.addColorStop(1,shade(col,-.2));
+    x.fillStyle=kg;x.beginPath();x.arc(cs/2,kc,kr,0,7);x.fill();
+    x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=1;x.beginPath();x.arc(cs/2,kc,kr*.6,.4,2.6);x.stroke();x.beginPath();x.arc(cs/2,kc,kr*.6,3.5,5.7);x.stroke();
   }
+  x.restore();
 }
 function drawButton(x,cs){
   var r=cs*.42,c=cs/2;
@@ -136,10 +160,10 @@ function drawButton(x,cs){
 }
 function levelColors(){var seen={},out=[];for(var i=0;i<rs.cells.length;i++){var v=rs.cells[i];if(v&&v!=='#'&&!seen[v]){seen[v]=1;out.push(v)}}return out}
 function buildStitchColor(k){
-  var cs=lay.cs,a=makeCanvas(cs,cs+2);drawStitch(a[1],cs,PAL[k],false);stitchSpr[k]=a[0];
-  var b=makeCanvas(cs,cs+2);drawStitch(b[1],cs,PAL[k],true);stitchSpr[k+'!']=b[0];
+  var cs=lay.cs,rh=lay.rh,a=makeCanvas(cs,rh*KNIT_H+2);drawStitch(a[1],cs,PAL[k],false,rh);stitchSpr[k]=a[0];
+  var b=makeCanvas(cs,rh*KNIT_H+2);drawStitch(b[1],cs,PAL[k],true,rh);stitchSpr[k+'!']=b[0];
 }
-function buildButtonSprite(){var cs=lay.cs,bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0]}
+function buildButtonSprite(){var cs=Math.min(lay.cs,lay.rh),bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0]}
 function buildStitches(){stitchSpr={};levelColors().forEach(buildStitchColor);buildButtonSprite()}
 // Ball of yarn: shaded sphere wrapped with strands in three directions, loose end.
 function ballSprite(color,hidden,s){
@@ -203,9 +227,10 @@ function draw(){
   ctx.drawImage(staticLayer,0,0,W,Hh);
   var cs=L.cs,r,c,i;
   for(r=0;r<rs.rows;r++)for(c=0;c<rs.cols;c++){i=r*rs.cols+c;var v=rs.cells[i];if(!v)continue;
-    var spr=v==='#'?stitchSpr['#']:stitchSpr[rs.hp[i]===2?v+'!':v];ctx.drawImage(spr,L.px+c*cs,L.py+r*cs,cs,cs+2)}
+    if(v==='#'){var bsz2=Math.min(cs,L.rh);ctx.drawImage(stitchSpr['#'],L.px+c*cs+(cs-bsz2)/2,L.py+r*L.rh+(L.rh-bsz2)/2,bsz2,bsz2+2)}
+    else ctx.drawImage(stitchSpr[rs.hp[i]===2?v+'!':v],L.px+c*cs,L.py+r*L.rh-L.rh*KNIT_OY,cs,L.rh*KNIT_H+2)}
   ctx.fillStyle='rgba(55,201,232,.7)';
-  for(c=0;c<rs.cols;c++){var col=R.exposedColor(rs,c);if(col){var p=cellPos(rs.bottom[c],c);ctx.fillRect(p.x-cs*.2,p.y+cs*.5-1,cs*.4,2.2)}}
+  for(c=0;c<rs.cols;c++){var col=R.exposedColor(rs,c);if(col){var p=cellPos(rs.bottom[c],c);ctx.fillRect(p.x-cs*.2,p.y+L.rh*.62,cs*.4,2.2)}}
   ctx.restore();
   // pockets
   var bs=L.ss*.92;
@@ -215,17 +240,25 @@ function draw(){
   ghosts.forEach(function(g){var e=ease(Math.min(1,g.t));drawBall(g.x,g.y-6-e*18,bs,g.color,{scale:1+e*.35,alpha:1-e})});
   // box
   var bsz=ballSize();
-  ctx.save();rr(ctx,L.tx-4,L.trayTop+6,L.tw*rs.tray.length+8,L.trayH-12,15);ctx.clip();
   rs.tray.forEach(function(colm,c){
-    for(var j=colm.length-1;j>=0;j--){var sp=colm[j],p=trayPos(c,j),top=j===0,locked=R.isLocked(rs,sp);
+    var shown=Math.min(colm.length,L.depth);
+    for(var j=shown-1;j>=0;j--){var sp=colm[j],p=trayPos(c,j),top=j===0,locked=R.isLocked(rs,sp);
       var pop=Math.min(1,Math.max(0,intro*2-.15*c-.1*j));if(pop<=0)continue;
       var hinted=hint&&hint.c===c&&j===0;
-      drawBall(p.x,p.y,bsz,sp.color,{hidden:sp.hidden&&!top,alpha:(top||needle)&&!locked?1:.5,
-        scale:(top?1:.88)*backOut(pop)*(hinted?1+Math.sin(hint.t*8)*.08:1),
+      drawBall(p.x,p.y-L.tw*.02,bsz,sp.color,{hidden:sp.hidden&&!top,alpha:(top||needle)&&!locked?1:.55,
+        scale:(top?1:.8)*backOut(pop)*(hinted?1+Math.sin(hint.t*8)*.08:1),
         lock:locked?(sp.lock-rs.completed):0,glow:hinted?'rgba(255,211,78,.95)':(needle&&!top&&!locked?'rgba(55,201,232,.95)':null)});
     }
+    if(colm.length>L.depth){var q=trayPos(c,L.depth-1);   // more balls below the last visible tile
+      ctx.fillStyle='#24204F';rr(ctx,q.x-L.tw*.22,q.y+L.tw*.2,L.tw*.44,L.tw*.24,L.tw*.12);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='700 '+Math.round(L.tw*.18)+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('+'+(colm.length-L.depth),q.x,q.y+L.tw*.32)}
   });
-  ctx.restore();
+  // "+" pocket: how many free extra pockets you have, or the price
+  if(L.plus){var pq=plusPos(),have=H.save.get().boost.slot,lbl=have>0?String(have):String(H.economy.BOOSTS.slot.price);
+    ctx.font='700 '+Math.round(L.ss*.24)+'px Fredoka, sans-serif';var bw2=Math.max(L.ss*.36,ctx.measureText(lbl).width+10),bh2=L.ss*.3;
+    ctx.fillStyle=have>0?'#FFD34E':'#24204F';rr(ctx,pq.x+L.ss*.5-bw2*.8,pq.y-L.ss*.5-bh2*.45,bw2,bh2,bh2/2);ctx.fill();
+    ctx.fillStyle=have>0?'#5a3d00':'#FFF0B3';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lbl,pq.x+L.ss*.5-bw2*.3,pq.y-L.ss*.5+bh2*.06)}
   // threads: twisted yarn from stitch to its ball
   threads.forEach(function(t){
     var q=slotPoint(t.slot),a=t.t,s=t.from,qx=q.x,qy=q.y-6;
@@ -303,7 +336,8 @@ function applyEvents(ev){
 function onPointer(e){
   if(state!=='play'||!lay)return;
   var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  for(var c=0;c<rs.tray.length;c++)for(var j=0;j<rs.tray[c].length;j++){
+  if(lay.plus){var q=plusPos();if(Math.abs(x-q.x)<lay.ss/2&&Math.abs(y-q.y)<lay.ss/2){if(boost('slot')&&cb.onTool)cb.onTool('slot');return}}
+  for(var c=0;c<rs.tray.length;c++)for(var j=0;j<Math.min(rs.tray[c].length,lay.depth);j++){
     var p=trayPos(c,j);
     if(Math.abs(x-p.x)<lay.tw/2&&Math.abs(y-p.y)<lay.th/2){tapSpool(c,j);return}
   }
