@@ -114,6 +114,12 @@ jobs:
           disable-animations: true
           script: bash hilo-a-hilo/tests/android-immersive.sh apk/HiloAHilo.apk ${{ matrix.api-level }} device-shots
 
+      - name: Runner memory and kernel messages (to tell an emulator crash from a game error)
+        if: always()
+        run: |
+          free -m
+          sudo dmesg | grep -i -E "oom|killed process|qemu|segfault" | tail -20 || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

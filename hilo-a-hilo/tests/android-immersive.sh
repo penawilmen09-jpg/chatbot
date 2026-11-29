@@ -43,6 +43,8 @@ for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')
 sleep 20
 adb install -r "$APK" || exit 1
 adb logcat -c
+# full log streamed to the host: if the emulator dies, its last lines are kept
+"$ADB_BIN" logcat -v time > "$OUT/api$API-logcat.log" 2>&1 &
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
 echo "Pantalla ${W}x${H}, API $API"
 
