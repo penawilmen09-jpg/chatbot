@@ -10,14 +10,18 @@
 set -u
 APK="$1"; API="$2"; OUT="$3"; PKG=com.hiloahilo.juego
 mkdir -p "$OUT"; : > "$OUT/api$API-estados.txt"
+# no adb call may hang the job: if the emulator stops answering, the step fails instead
+ADB_BIN=$(command -v adb); adb(){ timeout 60 "$ADB_BIN" "$@"; }
 shot(){ adb exec-out screencap -p > "$OUT/api$API-$1.png"; }
 state(){ adb logcat -d -s HiloImmersive:I | grep -o 'nav=[a-z]* status=[a-z]*' | tail -1; }
 front(){ adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$PKG" && echo juego || echo "otra-app"; }
 check(){ local s f; s=$(state); f=$(front); echo "[$1] app al frente: $f · barras: ${s:-sin-datos}"; echo "$1 | $f | ${s:-sin-datos}" >> "$OUT/api$API-estados.txt"; }
 # tap the on-screen element whose text matches (WebView content is in the accessibility tree)
 tapText(){
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  local k; for k in 1 2 3; do     # uiautomator can fail once while the screen is still settling
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null && grep -q '<node' "$OUT/ui.xml" && break
+    sleep 2
+  done
   local b; b=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
 import re,sys
 t=sys.argv[1].lower();x=open(sys.argv[2],encoding='utf-8',errors='ignore').read()
