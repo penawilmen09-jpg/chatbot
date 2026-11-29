@@ -8,15 +8,15 @@
 <link rel="stylesheet" href="css/main.css">
 <style>
 /* Loading screen — inline so it paints on the very first frame. */
-#loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;
+#loader{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;
   padding:calc(env(safe-area-inset-top,0px) + 6vh) 24px calc(env(safe-area-inset-bottom,0px) + 7vh);color:#fff;font-family:Nunito,system-ui,sans-serif;
   background:radial-gradient(80% 50% at 50% 30%,rgba(128,84,217,.85),transparent 70%),radial-gradient(70% 40% at 90% 100%,rgba(255,112,77,.22),transparent 70%),
     radial-gradient(60% 40% at 0% 85%,rgba(55,201,232,.18),transparent 70%),linear-gradient(180deg,#2C2565,#24204F 50%,#17143A);
   transition:opacity .55s ease,visibility 0s linear .55s}
 #loader.done{opacity:0;visibility:hidden;pointer-events:none}
 #loader[hidden]{display:none}
-.ld-stage{position:relative;flex:1;width:min(420px,100%);display:grid;place-items:center}
-.ld-threads{position:absolute;left:50%;top:50%;width:min(420px,110vw);height:min(420px,110vw);transform:translate(-50%,-50%);overflow:visible}
+.ld-stage{position:relative;flex:1;width:100%;width:min(420px,100%);display:grid;place-items:center}
+.ld-threads{position:absolute;left:50%;top:50%;width:110vw;width:min(420px,110vw);height:110vw;height:min(420px,110vw);transform:translate(-50%,-50%);overflow:visible}
 .ld-threads path{fill:none;stroke-linecap:round;stroke-width:4;stroke-dasharray:14 9;animation:ldSew 3.2s linear infinite}
 .ld-threads path:nth-child(2){animation-duration:4.4s;animation-direction:reverse}
 .ld-threads path:nth-child(3){animation-duration:5.6s}
@@ -26,7 +26,7 @@
 @keyframes ldSew{to{stroke-dashoffset:-230}}
 .ld-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(169,131,255,.55),transparent 65%);animation:ldBreathe 3s ease-in-out infinite}
 @keyframes ldBreathe{50%{transform:scale(1.12);opacity:.75}}
-.ld-logo{position:relative;margin:0;display:flex;align-items:baseline;gap:.2em;font:700 clamp(48px,15vw,74px)/1 Fredoka,"Trebuchet MS",sans-serif;opacity:0}
+.ld-logo{position:relative;margin:0;display:flex;align-items:baseline;gap:.2em;font:700 48px/1 Fredoka,"Trebuchet MS",sans-serif;font:700 clamp(48px,15vw,74px)/1 Fredoka,"Trebuchet MS",sans-serif;opacity:0}
 .fonts-ready .ld-logo,.ld-logo.fallback{animation:ldPop .7s cubic-bezier(.34,1.56,.64,1) forwards}
 .ld-logo{animation:ldPop .7s 1.4s cubic-bezier(.34,1.56,.64,1) forwards}
 .ld-logo span{display:inline-block;text-shadow:0 1px 0 #e8e0ff,0 2px 0 #cbbcf5,0 3px 0 #a98ff0,0 4px 0 #8a6be0,0 5px 0 #6c4bc8,0 6px 0 #5B37A8,0 14px 22px rgba(8,4,30,.6)}
@@ -43,20 +43,21 @@
 .ld-p{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFF0B3;box-shadow:0 0 8px #FFD34E;opacity:0;animation:ldTwinkle 2.8s ease-in-out infinite}
 .ld-p:nth-child(odd){background:#8BE6F7;box-shadow:0 0 8px #37C9E8}
 @keyframes ldTwinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1)}}
-.ld-foot{width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
+.ld-foot{width:100%;width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
 .ld-track{position:relative;height:18px;border-radius:99px;background:rgba(14,11,42,.75);box-shadow:inset 0 3px 6px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.1);overflow:hidden}
 .ld-track i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;transition:width .25s ease-out;
   background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),linear-gradient(90deg,#FF704D,#FFD34E);box-shadow:0 0 14px rgba(255,180,80,.6)}
-.ld-track i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);animation:ldStripes .8s linear infinite}
+.ld-track i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);animation:ldStripes .8s linear infinite}
 @keyframes ldStripes{to{background-position:22.6px 0}}
 .ld-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700;font-size:15px;color:rgba(255,255,255,.78)}
 .ld-row b{font:700 20px Fredoka,sans-serif;color:#FFF0B3;font-variant-numeric:tabular-nums}
-.ld-error{display:none;width:min(340px,100%);text-align:center;background:#F6F3FF;color:#24204F;border-radius:26px;padding:22px;box-shadow:0 8px 0 #C5BCEA,0 24px 40px rgba(8,4,30,.5)}
+.ld-error{display:none;width:100%;width:min(340px,100%);text-align:center;background:#F6F3FF;color:#24204F;border-radius:26px;padding:22px;box-shadow:0 8px 0 #C5BCEA,0 24px 40px rgba(8,4,30,.5)}
 .ld-error h2{margin:0 0 8px;font:700 24px Fredoka,sans-serif}
 .ld-error p{margin:0 0 12px;font-weight:600;color:#5E5A86;line-height:1.4}
 .ld-error .detail{font:600 11px monospace;opacity:.7;word-break:break-word}
 .ld-error button{display:block;width:100%;margin-top:10px;border:none;border-radius:16px;padding:14px;font:700 19px Fredoka,sans-serif;color:#fff;background:linear-gradient(180deg,#FF9474,#FF704D);box-shadow:0 5px 0 #D44A2A}
 .ld-error button.alt{background:#E6E0FA;color:#24204F;box-shadow:0 5px 0 #C5BCEA}
+@supports not (aspect-ratio:1/1){.ld-foot>*+*{margin-top:10px}.ld-row>*+*{margin-left:12px}}
 #loader.failed .ld-foot{display:none}
 #loader.failed .ld-error{display:block}
 @media (prefers-reduced-motion:reduce){#loader *{animation-duration:.01ms!important;animation-iteration-count:1!important}}

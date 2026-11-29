@@ -1,15 +1,37 @@
 #!/usr/bin/env bash
 # Real-device check of immersive full screen (runs in an Android emulator in CI).
 # Usage: tests/android-immersive.sh <apk> <api-level> <output-dir>
-# It plays like a person (taps, Back, swipe from the edge, Home and back,
-# notification shade) and reads the state the app logs from Android's own
-# WindowInsets ("HiloImmersive: nav=… status=…"). Fails if the bars stay visible.
+# It plays like a person: finds and taps JUGAR, closes the help with Back,
+# swipes down from the top edge (Android shows the bars for a moment), opens and
+# closes the pause menu, goes Home and back, opens the notification shade.
+# At each step it checks that Hilo a Hilo is the app in front and reads the bar
+# state the app logs from Android's own WindowInsets ("HiloImmersive: nav=… status=…").
+# Fails if the bars stay visible while the game is in front.
 set -u
 APK="$1"; API="$2"; OUT="$3"; PKG=com.hiloahilo.juego
-mkdir -p "$OUT"
-shot(){ adb exec-out screencap -p > "$OUT/api$API-$1.png"; echo "captura $1"; }
+mkdir -p "$OUT"; : > "$OUT/api$API-estados.txt"
+shot(){ adb exec-out screencap -p > "$OUT/api$API-$1.png"; }
 state(){ adb logcat -d -s HiloImmersive:I | grep -o 'nav=[a-z]* status=[a-z]*' | tail -1; }
-check(){ local s; s=$(state); echo "[$1] barras: ${s:-sin datos}"; echo "$1 ${s:-sin-datos}" >> "$OUT/api$API-estados.txt"; }
+front(){ adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$PKG" && echo juego || echo "otra-app"; }
+check(){ local s f; s=$(state); f=$(front); echo "[$1] app al frente: $f · barras: ${s:-sin-datos}"; echo "$1 | $f | ${s:-sin-datos}" >> "$OUT/api$API-estados.txt"; }
+# tap the on-screen element whose text matches (WebView content is in the accessibility tree)
+tapText(){
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
+  local b; b=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+import re,sys
+t=sys.argv[1].lower();x=open(sys.argv[2],encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>',x):
+    n=m.group(0);txt=(re.search(r'text="([^"]*)"',n) or [0,''])[1]+' '+(re.search(r'content-desc="([^"]*)"',n) or [0,''])[1]
+    if t in txt.lower():
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+        if b:
+            x1,y1,x2,y2=map(int,b.groups());print((x1+x2)//2,(y1+y2)//2);break
+PY
+)
+  if [ -n "$b" ]; then adb shell input tap $b; echo "toque en '$1' ($b)"; return 0; fi
+  echo "no se encontró '$1' en pantalla"; return 1
+}
 
 adb install -r "$APK" || exit 1
 adb logcat -c
@@ -17,36 +39,40 @@ SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SIZE%x*}; H=$
 echo "Pantalla ${W}x${H}, API $API"
 
 adb shell am start -W -n $PKG/.MainActivity
-sleep 15; shot 1-menu; check menu
+sleep 15
+tapText "got it" && sleep 2          # Android's one-time "Viewing full screen" notice (API 30+)
+shot 1-menu; check menu
 
-adb shell input tap $((W/2)) $((H*565/1000)); sleep 5; shot 2-nivel-ayuda; check "nivel (ayuda abierta)"
+tapText "jugar" || adb shell input tap $((W/2)) $((H*56/100))
+sleep 5; shot 2-nivel-ayuda; check "nivel (ayuda abierta)"
+adb logcat -d | grep -q "HILO pantalla=game" && echo "entró al nivel" || echo "AVISO: no entró al nivel"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 3-jugando; check jugando
 
-# swipe in from the bottom edge: Android shows the bars for a moment
-adb shell input swipe $((W/2)) $((H-3)) $((W/2)) $((H*7/10)) 250; sleep 1; shot 4-gesto-barras; check "durante el gesto"
+# swipe down from the top edge: in immersive mode Android shows the bars for a moment
+adb shell input swipe $((W/2)) 2 $((W/2)) $((H/4)) 200; sleep 1; shot 4-gesto-barras; check "durante el gesto"
 sleep 6; shot 5-tras-gesto; check "tras el gesto"
 
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot 6-pausa; check "pausa abierta"
-adb shell input keyevent KEYCODE_BACK; sleep 2; check "pausa cerrada"
+adb shell input keyevent KEYCODE_BACK; sleep 2; shot 7-pausa-cerrada; check "pausa cerrada"
 
 adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell am start -n $PKG/.MainActivity; sleep 6; shot 7-regreso; check "tras volver de Inicio"
+adb shell am start -n $PKG/.MainActivity; sleep 6; shot 8-regreso; check "tras volver de Inicio"
 
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true; sleep 2
-adb shell cmd statusbar collapse >/dev/null 2>&1 || true; sleep 4; shot 8-tras-notificaciones; check "tras las notificaciones"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true; sleep 4; shot 9-tras-notificaciones; check "tras las notificaciones"
 
 adb logcat -d -s HiloImmersive:I > "$OUT/api$API-immersive.log"
-adb logcat -d | grep -E "HILO pantalla|FATAL|AndroidRuntime" > "$OUT/api$API-juego.log" || true
-echo "--- pantallas del juego ---"; cat "$OUT/api$API-juego.log"
+adb logcat -d | grep -E "HILO pantalla|FATAL EXCEPTION|E AndroidRuntime" > "$OUT/api$API-juego.log" || true
+echo "--- pantallas del juego ---"; grep -o "HILO pantalla=[a-z]*" "$OUT/api$API-juego.log"
 echo "--- estados ---"; cat "$OUT/api$API-estados.txt"
 
 ok=1
 adb shell pidof $PKG >/dev/null || { echo "FALLO: la app no sigue abierta"; ok=0; }
-grep -q "FATAL" "$OUT/api$API-juego.log" && { echo "FALLO: la app se cerró con un error"; ok=0; }
+grep -q "FATAL EXCEPTION" "$OUT/api$API-juego.log" && { echo "FALLO: la app se cerró con un error"; ok=0; }
 grep -q "HILO pantalla=game" "$OUT/api$API-juego.log" || { echo "FALLO: no se pudo entrar a un nivel tocando JUGAR"; ok=0; }
-# every checkpoint after the swipe has settled must report hidden bars
-while read -r line; do
-  case "$line" in "durante el gesto"*) continue;; esac
-  echo "$line" | grep -q "nav=false status=false" || { echo "FALLO: barras visibles en: $line"; ok=0; }
+while IFS='|' read -r step who bars; do
+  case "$step" in "durante el gesto"*) continue;; esac
+  echo "$who" | grep -q juego || { echo "FALLO: el juego no estaba al frente en: $step"; ok=0; continue; }
+  echo "$bars" | grep -q "nav=false status=false" || { echo "FALLO: barras visibles en: $step"; ok=0; }
 done < "$OUT/api$API-estados.txt"
 [ $ok = 1 ] && echo "OK: pantalla completa inmersiva en API $API" || exit 1
