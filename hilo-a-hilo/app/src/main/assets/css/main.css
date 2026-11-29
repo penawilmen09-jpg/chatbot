@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 
 /* ---------- screens ---------- */
 .screen{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;display:flex;flex-direction:column;
-  padding:calc(var(--sat) + 10px) 14px calc(var(--sab) + 12px) 14px;padding:calc(var(--sat) + 10px) max(14px,var(--sar)) calc(var(--sab) + 12px) max(14px,var(--sal));
+  padding:calc(var(--sat) + 10px) 14px calc(var(--sab) + 12px) 14px;
   opacity:0;visibility:hidden;transform:scale(1.04);pointer-events:none;
   transition:opacity .34s var(--ease),transform .4s var(--ease),visibility 0s linear .4s}
 .screen.active{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .34s var(--ease),transform .4s var(--ease),visibility 0s}
@@ -138,7 +138,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .emblem-ring{position:absolute;top:-16px;right:-16px;bottom:-16px;left:-16px;inset:-16px;border-radius:50%;border:3px dashed rgba(255,211,78,.75);animation:spin 18s linear infinite}
 .emblem-spool{width:72px;height:84px;filter:drop-shadow(0 6px 6px rgba(36,32,79,.35));animation:wobble 3.6s ease-in-out infinite}
 @keyframes wobble{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
-.logo{margin:14px 0 0;display:flex;align-items:baseline;justify-content:center;gap:.22em;font:700 46px/1 var(--display);font:700 clamp(46px,14vw,66px)/1 var(--display);letter-spacing:.01em}
+.logo{margin:14px 0 0;display:flex;align-items:baseline;justify-content:center;gap:.22em;font:700 46px/1 var(--display);letter-spacing:.01em}
 .logo span{display:inline-block;color:var(--white);
   text-shadow:0 1px 0 #e8e0ff,0 2px 0 #cbbcf5,0 3px 0 #a98ff0,0 4px 0 #8a6be0,0 5px 0 #6c4bc8,0 6px 0 #5B37A8,0 12px 18px rgba(8,4,30,.55);
   animation:dropIn .7s var(--spring) both}
@@ -177,7 +177,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 
 /* ---------- map ---------- */
 #scr-map{padding-bottom:0}
-.map-scroll{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 calc(-1 * 14px) 0 calc(-1 * 14px);margin:0 calc(-1 * max(14px,var(--sar))) 0 calc(-1 * max(14px,var(--sal)));
+.map-scroll{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 calc(-1 * 14px) 0 calc(-1 * 14px);
   -webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;scroll-behavior:auto;
   -webkit-mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 24px,#000 calc(100% - 34px),transparent)}
 .map-scroll::-webkit-scrollbar{display:none}
@@ -232,7 +232,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .sheet.open{background:rgba(14,11,42,.6);visibility:visible;transition:background .25s}
 .sheet:not(.open),.sheet:not(.open) *{pointer-events:none!important}
 .sheet-card{position:relative;width:100%;background:var(--card);color:var(--card-ink);border-radius:28px 28px 0 0;
-  padding:24px 20px calc(var(--sab) + 22px) 20px;padding:24px max(20px,var(--sar)) calc(var(--sab) + 22px) max(20px,var(--sal));
+  padding:24px 20px calc(var(--sab) + 22px) 20px;
   transform:translateY(105%);transition:transform .36s var(--ease);box-shadow:0 -12px 30px rgba(8,4,30,.45)}
 .sheet.open .sheet-card{transform:none}
 .sheet-card::before{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#D4CCF2}
@@ -288,7 +288,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 @keyframes toolPop{30%{transform:scale(1.15) rotate(-4deg)}60%{transform:scale(.95) rotate(2deg)}}
 
 /* ---------- dialogs ---------- */
-.overlay{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:20;display:grid;place-items:center;padding:24px 18px 24px 18px;padding:24px max(18px,var(--sar)) 24px max(18px,var(--sal));
+.overlay{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:20;display:grid;place-items:center;padding:24px 18px 24px 18px;
   background:rgba(14,11,42,0);visibility:hidden;transition:background .25s,visibility 0s .25s}
 .overlay.open{background:rgba(14,11,42,.76);visibility:visible;transition:background .25s}
 /* a dialog that is closing must not catch taps while it fades out */
@@ -527,3 +527,12 @@ input[type=range]:disabled{opacity:.4}
   .hud{min-height:50px}.win-stage{height:126px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+
+/* Modern values (var() with min/max/clamp) for engines that support them; old WebViews keep the fallbacks above. */
+@supports (width:max(1px,2px)){/* ---------- screens ---------- */
+.screen{padding:calc(var(--sat) + 10px) max(14px,var(--sar)) calc(var(--sab) + 12px) max(14px,var(--sal))}}
+@supports (width:max(1px,2px)){.logo{font:700 clamp(46px,14vw,66px)/1 var(--display)}}
+@supports (width:max(1px,2px)){.map-scroll{margin:0 calc(-1 * max(14px,var(--sar))) 0 calc(-1 * max(14px,var(--sal)))}}
+@supports (width:max(1px,2px)){.sheet-card{padding:24px max(20px,var(--sar)) calc(var(--sab) + 22px) max(20px,var(--sal))}}
+@supports (width:max(1px,2px)){/* ---------- dialogs ---------- */
+.overlay{padding:24px max(18px,var(--sar)) 24px max(18px,var(--sal))}}
