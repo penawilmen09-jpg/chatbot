@@ -33,13 +33,19 @@ PY
   echo "no se encontró '$1' en pantalla"; return 1
 }
 
+adb root >/dev/null 2>&1; sleep 2          # google_apis images allow root: needed to read ANR traces
+# let Android finish its own post-boot work before measuring anything
+for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+sleep 20
 adb install -r "$APK" || exit 1
 adb logcat -c
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
 echo "Pantalla ${W}x${H}, API $API"
 
 adb shell am start -W -n $PKG/.MainActivity
-sleep 15
+# wait until the game says its menu is on screen (real readiness, not a fixed time)
+for i in $(seq 1 60); do adb logcat -d | grep -q "HILO pantalla=menu" && break; sleep 1; done
+echo "menú listo tras ~${i}s"; sleep 3
 tapText "got it" && sleep 2          # Android's one-time "Viewing full screen" notice (API 30+)
 shot 1-menu; check menu
 
@@ -61,6 +67,13 @@ adb shell am start -n $PKG/.MainActivity; sleep 6; shot 8-regreso; check "tras v
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true; sleep 2
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true; sleep 4; shot 9-tras-notificaciones; check "tras las notificaciones"
 
+# "app not responding" diagnostics, if Android reported any
+adb logcat -d | grep -E "ANR in|am_anr|Input dispatching timed out" > "$OUT/api$API-anr.txt" || true
+if [ -s "$OUT/api$API-anr.txt" ]; then
+  echo "--- ANR ---"; cat "$OUT/api$API-anr.txt"
+  adb shell 'ls -t /data/anr/ 2>/dev/null | head -1' | tr -d '\r' | while read -r f; do [ -n "$f" ] && adb shell cat "/data/anr/$f" > "$OUT/api$API-anr-traces.txt"; done
+  grep -A 40 '"main"' "$OUT/api$API-anr-traces.txt" 2>/dev/null | head -60
+fi
 adb logcat -d -s HiloImmersive:I > "$OUT/api$API-immersive.log"
 adb logcat -d | grep -E "HILO pantalla|FATAL EXCEPTION|E AndroidRuntime" > "$OUT/api$API-juego.log" || true
 echo "--- pantallas del juego ---"; grep -o "HILO pantalla=[a-z]*" "$OUT/api$API-juego.log"
@@ -69,6 +82,7 @@ echo "--- estados ---"; cat "$OUT/api$API-estados.txt"
 ok=1
 adb shell pidof $PKG >/dev/null || { echo "FALLO: la app no sigue abierta"; ok=0; }
 grep -q "FATAL EXCEPTION" "$OUT/api$API-juego.log" && { echo "FALLO: la app se cerró con un error"; ok=0; }
+grep -q "$PKG" "$OUT/api$API-anr.txt" 2>/dev/null && { echo "FALLO: Android informó que Hilo a Hilo no respondía (ANR)"; ok=0; }
 grep -q "HILO pantalla=game" "$OUT/api$API-juego.log" || { echo "FALLO: no se pudo entrar a un nivel tocando JUGAR"; ok=0; }
 while IFS='|' read -r step who bars; do
   case "$step" in "durante el gesto"*) continue;; esac
