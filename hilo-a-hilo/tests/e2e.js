@@ -244,13 +244,60 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
   // ================= all 300 levels load on screen =================
   {const br=await chromium.launch();const pg=await (await br.newContext(VIEW)).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
     await boot(pg);
-    const res=await pg.evaluate(async()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;['hidden','knot','button','lock'].forEach(k=>s.seenIntro[k]=true);
+    const res=await pg.evaluate(async()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;['hidden','knot','button','lock','block'].forEach(k=>s.seenIntro[k]=true);
       const bad=[];
       for(let n=1;n<=300;n++){Hilo.game.start(n);Hilo.ui.go('game');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         const d=Hilo.game._debug(),c=document.getElementById('cv');
         if(!(d.state==='play'&&d.lay&&c.width>0&&d.rs.left===d.rs.total&&d.def.n===n))bad.push(n)}
       Hilo.ui.go('menu');return bad});
     check('Los 300 niveles se abren en pantalla con su tablero y su caja',res.length===0&&errs.length===0,res.length?'fallan: '+res.slice(0,10).join(','):'');
+    await br.close();}
+
+  // ================= thread, real defeat, blocked cells (v2.6) =================
+  {const br=await chromium.launch();const pg=await (await br.newContext(VIEW)).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+    await boot(pg);
+    await pg.evaluate(()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;s.coins=0;Object.keys(s.boost).forEach(k=>s.boost[k]=0)});
+    // plays with real taps; 'plan' looks ahead with the search player, 'careless' taps any reachable spool
+    async function play(n,how){
+      await pg.evaluate(n=>Hilo.ui.playLevel(n),n);await sleep(900);
+      for(let i=0;i<4;i++){const dl=await pg.evaluate(()=>Hilo.ui.dialog());if(dl==='intro'||dl==='help'){await pg.click('#panel [data-act=close]');await sleep(300)}}
+      let gauge=false;
+      for(let i=0;i<2500;i++){
+        const st=await pg.evaluate(how=>{const d=Hilo.game._debug(),R=Hilo.rules;
+          const g=d.rs.slots.some(x=>x&&x.cap>x.count&&x.count>0);
+          if(Hilo.ui.dialog())return {dialog:Hilo.ui.dialog(),g};
+          const stable=!R.canPull(d.rs)&&d.anim===0;if(!stable||d.state!=='play')return {g};
+          let c=null;
+          if(how==='plan'){const r=R.searchFrom(d.rs,{budget:3000,width:3});c=r.ok&&r.c!=null?r.c:(R.bestMove(d.rs)||{}).c}
+          else{const o=[];d.rs.tray.forEach((col,i)=>{if(col[0]&&!R.isLocked(d.rs,col[0]))o.push(i)});c=o.length?o[Math.floor(Math.random()*o.length)]:null}
+          return {g,tap:c!=null&&R.freeSlot(d.rs)>=0?Hilo.game.trayPoint(c,0):null}},how);
+        gauge=gauge||st.g;
+        if(st.dialog==='win'||st.dialog==='lose')return {end:st.dialog,gauge};
+        if(st.tap)await pg.touchscreen.tap(st.tap.x,st.tap.y);
+        await sleep(60);
+      }
+      return {end:'timeout',gauge};
+    }
+    const w=await play(86,'plan');
+    const won=await pg.evaluate(()=>({best:Hilo.save.get().best[86]||0}));
+    check('Nivel 86 (muy difícil, con casillas bloqueadas): planeando se gana sin potenciadores',w.end==='win'&&won.best>=1,JSON.stringify(w));
+    check('   Mientras juegas, cada ovillo en un hueco muestra cuánto hilo le queda',w.gauge);
+    await pg.evaluate(()=>Hilo.ui.go('menu'));await sleep(400);
+    let lost=null;for(let k=0;k<5&&!lost;k++){const r=await play(86,'careless');if(r.end==='lose')lost=r}
+    const panel=await pg.evaluate(()=>({t:document.querySelector('#panel .ribbon').textContent,p:document.querySelector('#panel p').textContent,
+      retry:!!document.querySelector('#panel [data-act=restart]'),menu:!!document.querySelector('#panel [data-act=tomenu]'),best:Hilo.save.get().best[86]}));
+    check('   Jugando sin pensar se pierde: pantalla de derrota con el motivo',!!lost&&/Huecos llenos|Sin ovillos/.test(panel.t)&&/Faltaban/.test(panel.p),panel.t+' · '+panel.p.slice(0,80));
+    check('   La derrota ofrece Reintentar y Menú, y no borra la victoria anterior',panel.retry&&panel.menu&&panel.best>=1);
+    await pg.click('#panel [data-act=restart]');await sleep(900);
+    const re=await pg.evaluate(()=>{const d=Hilo.game._debug();return {state:d.state,left:d.rs.left,total:d.rs.total,dialog:Hilo.ui.dialog()}});
+    check('   Reintentar empieza el nivel de nuevo, completo',re.state==='play'&&re.left===re.total&&!re.dialog,JSON.stringify(re));
+    await pg.evaluate(()=>{Hilo.game._debug();});
+    // lose again, then Menu
+    let l2=null;for(let k=0;k<5&&!l2;k++){const r=await play(86,'careless');if(r.end==='lose')l2=r}
+    if(l2){await pg.click('#panel [data-act=tomenu]');await sleep(1200)}
+    check('   El botón Menú de la derrota lleva al menú principal',await pg.evaluate(()=>Hilo.ui.screen()==='menu'&&!Hilo.ui.dialog()));
+    await pg.screenshot({path:path.join(SHOTS,'derrota_menu.png')});
+    check('   Sin errores de JavaScript',errs.length===0,errs.join(' | '));
     await br.close();}
 
   // ================= saves from older versions =================

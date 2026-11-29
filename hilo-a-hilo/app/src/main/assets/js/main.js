@@ -2,7 +2,7 @@
    boot.js runs these tasks one by one (after loading the scripts) and moves the
    loading bar when each one really finishes. Nothing here waits on a timer. */
 (function(H){
-H.VERSION='2.5';
+H.VERSION='2.6';
 
 var last=0,errors=0;
 function loop(t){

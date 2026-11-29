@@ -129,7 +129,7 @@ function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');
 function thumb(canvas,rows){
   canvas.width=rows[0].length;canvas.height=rows.length;
   var c=canvas.getContext('2d');
-  rows.forEach(function(row,r){row.split('').forEach(function(k,x){c.fillStyle=k==='#'?'#e6cfa8':H.PAL[k];c.fillRect(x,r,1,1)})});
+  rows.forEach(function(row,r){row.split('').forEach(function(k,x){c.fillStyle=k==='#'?'#e6cfa8':k==='*'?'#3a3373':H.PAL[k];c.fillRect(x,r,1,1)})});
 }
 function starsHTML(n,cls,id){var h='';for(var i=0;i<3;i++)h+=H.icon('star',i<n?'on':'');return '<span class="'+(cls||'stars')+'"'+(id?' id="'+id+'"':'')+'>'+h+'</span>'}
 var KIND_ICON={reward:'gem',hard:'bolt',boss:'crown'};
@@ -255,19 +255,20 @@ var panels={
       (d.n<300?'<button class="btn btn-coral btn-lg" data-act="next">Continuar'+H.icon('next')+'</button>':'<button class="btn btn-coral btn-lg" data-act="tomap">¡Terminaste los 300 niveles!</button>')+
       '<div class="btn-row"><button class="btn btn-purple" data-act="restart">'+H.icon('restart')+'Repetir</button><button class="btn btn-soft" data-act="tomap">'+H.icon('map')+'Mapa</button></div>'+
     '</div>'},
-  lose:function(){var s=S(),eco=E(),slotOk=H.game.canAddSlot(),undoOk=H.game.canUndo();
+  lose:function(d){d=d||{};var s=S(),eco=E(),slotOk=H.game.canAddSlot(),undoOk=H.game.canUndo();
     var slotTxt=s.boost.slot>0?s.boost.slot+' disponibles':eco.BOOSTS.slot.price+' monedas',undoTxt=s.boost.undo>0?s.boost.undo+' disponibles':eco.BOOSTS.undo.price+' monedas';
     return ''+
-    '<div class="ribbon slate">Sin movimientos</div>'+
+    '<div class="ribbon slate">'+(d.reason==='nospools'?'Sin ovillos útiles':'Huecos llenos')+'</div>'+
     '<div class="badge-ic slate pop">'+H.icon('slot')+'</div>'+
-    '<p>Ningún ovillo puede jalar las puntadas de abajo. Tu progreso del mapa está a salvo.</p>'+
+    '<p>'+(d.reason==='nospools'?'No queda ningún ovillo que puedas usar y el bordado no está terminado.':'Todos los huecos están ocupados y ningún ovillo puede jalar las puntadas de abajo.')+
+      (d.left?' Faltaban <b>'+d.left+'</b> puntadas.':'')+' Tu progreso del mapa está a salvo.</p>'+
     '<div class="actions">'+
       '<button class="btn btn-coral btn-lg" data-act="restart">'+H.icon('restart')+'Reintentar</button>'+
       '<div class="btn-row">'+
         '<button class="btn btn-purple" data-act="revive-slot" '+(slotOk&&(s.boost.slot>0||s.coins>=eco.BOOSTS.slot.price)?'':'disabled')+'>'+H.icon('slot')+'<span>Hueco<small>'+slotTxt+'</small></span></button>'+
         '<button class="btn btn-purple" data-act="revive-undo" '+(undoOk&&(s.boost.undo>0||s.coins>=eco.BOOSTS.undo.price)?'':'disabled')+'>'+H.icon('undo')+'<span>Deshacer<small>'+undoTxt+'</small></span></button>'+
       '</div>'+
-      '<button class="btn btn-soft" data-act="tomap">'+H.icon('map')+'Volver al mapa</button>'+
+      '<div class="btn-row"><button class="btn btn-soft" data-act="tomap">'+H.icon('map')+'Mapa</button><button class="btn btn-soft" data-act="tomenu">'+H.icon('home')+'Menú</button></div>'+
     '</div>'},
   settings:function(){var st=S().settings,m=Math.round(st.music*100),f=Math.round(st.sfx*100);return ''+
     '<button class="icon-btn icon-light x" data-act="close" aria-label="Cerrar">'+H.icon('close')+'</button>'+
@@ -345,7 +346,8 @@ var panels={
     '<ol class="steps">'+
       '<li>Toca un ovillo de la fila de arriba de la caja para ponerlo en un hueco.</li>'+
       '<li>Cada ovillo jala las puntadas de su color que están en la orilla de abajo del bordado (marcada en turquesa).</li>'+
-      '<li>Cuando un ovillo termina su hilo, se va y libera su hueco.</li>'+
+      '<li>El número de cada ovillo es el hilo que trae. En el hueco, el anillo de color muestra cuánto le queda; cuando termina su hilo, se va y libera su hueco.</li>'+
+      '<li>Piensa antes de tocar: si los huecos se llenan con ovillos que no pueden jalar nada, pierdes.</li>'+
       '<li>Deshaz todo el bordado sin llenar los huecos. Si te atoras, usa los potenciadores de abajo.</li>'+
     '</ol><button class="btn btn-coral" data-act="close">Entendido</button>'},
 };
@@ -406,7 +408,7 @@ function onWin(r){
   open('win',{n:r.n,stars:r.stars,name:r.name,boostsUsed:r.boostsUsed,reward:reward,chests:E().pendingChests().length});
   fx.start();refresh();
 }
-function onLose(){H.audio.sfx('lose');H.haptic(60);open('lose')}
+function onLose(r){H.audio.sfx('lose');H.haptic(60);open('lose',r||{})}
 function showPurchase(p){
   var items='';if(p.coins)items+='<span class="pc-coins"><i class="coin"></i>'+p.coins.toLocaleString('es')+'</span>';
   if(p.boosts)items+=Object.keys(p.boosts).map(function(k){return boostRow(k,p.boosts[k])}).join('');
@@ -436,6 +438,7 @@ var act={
   next:function(){var n=levelN();if(!n)return;if(thenChests(function(){playLevel(n+1)}))return;playLevel(n+1)},
   tomap:function(){var n=levelN();var goMap=function(){closeAll();curtain(function(){go('map',{animate:true,focus:Math.min(300,S().unlocked>n?S().unlocked:n)})})};
     if(stack.length&&stack[stack.length-1].name==='win'&&thenChests(goMap))return;goMap()},
+  tomenu:function(){closeAll();curtain(function(){go('menu')})},
   'revive-slot':function(){if(H.game.continueWithSlot()){closeAll();refresh()}else render()},
   'revive-undo':function(){if(H.game.continueWithUndo()){closeAll();refresh()}else render()},
   'boost-slot':function(el){toolUsed(el,H.game.boost('slot'));refresh()},

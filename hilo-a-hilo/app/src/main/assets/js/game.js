@@ -158,12 +158,24 @@ function drawButton(x,cs){
   x.fillStyle='#6b4a2a';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(o){x.beginPath();x.arc(c+o[0]*r*.24,c+o[1]*r*.24,Math.max(1,r*.11),0,7);x.fill()});
   x.strokeStyle='#5b37a8';x.lineWidth=Math.max(1,cs*.07);x.beginPath();x.moveTo(c-r*.24,c-r*.24);x.lineTo(c+r*.24,c+r*.24);x.moveTo(c+r*.24,c-r*.24);x.lineTo(c-r*.24,c+r*.24);x.stroke();
 }
-function levelColors(){var seen={},out=[];for(var i=0;i<rs.cells.length;i++){var v=rs.cells[i];if(v&&v!=='#'&&!seen[v]){seen[v]=1;out.push(v)}}return out}
+function levelColors(){var seen={},out=[];for(var i=0;i<rs.cells.length;i++){var v=rs.cells[i];if(R.isStitch(v)&&!seen[v]){seen[v]=1;out.push(v)}}return out}
 function buildStitchColor(k){
   var cs=lay.cs,rh=lay.rh,a=makeCanvas(cs,rh*KNIT_H+2);drawStitch(a[1],cs,PAL[k],false,rh);stitchSpr[k]=a[0];
   var b=makeCanvas(cs,rh*KNIT_H+2);drawStitch(b[1],cs,PAL[k],true,rh);stitchSpr[k+'!']=b[0];
 }
-function buildButtonSprite(){var cs=Math.min(lay.cs,lay.rh),bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0]}
+function buildButtonSprite(){var cs=Math.min(lay.cs,lay.rh),bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0];
+  var bl=makeCanvas(lay.cs,lay.rh+2);drawBlock(bl[1],lay.cs,lay.rh);stitchSpr['*']=bl[0]}
+// Blocked cell: a dark darned patch with a small padlock. It opens for good
+// once enough spools are finished (the number is drawn live on top).
+function drawBlock(x,cs,rh){
+  var g=x.createLinearGradient(0,0,0,rh);g.addColorStop(0,'#4a4380');g.addColorStop(1,'#2b2566');
+  x.fillStyle=g;rr(x,1,1,cs-2,rh-1,Math.min(cs,rh)*.18);x.fill();
+  x.save();rr(x,1,1,cs-2,rh-1,Math.min(cs,rh)*.18);x.clip();
+  x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=1;
+  for(var i=-rh;i<cs+rh;i+=Math.max(3,cs*.18)){x.beginPath();x.moveTo(i,0);x.lineTo(i+rh,rh);x.stroke();x.beginPath();x.moveTo(i+rh,0);x.lineTo(i,rh);x.stroke()}
+  x.restore();
+  x.strokeStyle='rgba(255,211,78,.55)';x.lineWidth=1.2;rr(x,1.5,1.5,cs-3,rh-2,Math.min(cs,rh)*.18);x.stroke();
+}
 function buildStitches(){stitchSpr={};levelColors().forEach(buildStitchColor);buildButtonSprite()}
 // Ball of yarn: shaded sphere wrapped with strands in three directions, loose end.
 function ballSprite(color,hidden,s){
@@ -202,6 +214,12 @@ function drawBall(x0,y0,s,color,o){
   if(o.scale!=null&&o.scale!==1)ctx.scale(o.scale,o.scale*(o.squash||1));
   ctx.globalAlpha=o.alpha==null?1:o.alpha;
   ctx.drawImage(sp.c,-sp.W/2,-sp.oy,sp.W,sp.Hc);
+  if(o.gauge!=null){   // thread left on this spool: a ring that empties as it is used
+    var gr=s*.56,u=1/(o.scale||1);ctx.lineCap='round';
+    ctx.strokeStyle='rgba(23,20,58,.75)';ctx.lineWidth=4*u;ctx.beginPath();ctx.arc(0,0,gr,0,7);ctx.stroke();
+    ctx.strokeStyle=o.gauge>.5?'#37C9E8':o.gauge>.2?'#FFD34E':'#FF704D';ctx.lineWidth=3*u;
+    ctx.beginPath();ctx.arc(0,0,gr,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,o.gauge));ctx.stroke();ctx.lineCap='butt';
+  }
   if(o.badge!=null){
     ctx.font='700 '+Math.round(s*.28)+'px Fredoka, sans-serif';
     var tw=Math.max(s*.42,ctx.measureText(String(o.badge)).width+12),by=s*.36,bh=s*.32;
@@ -227,8 +245,15 @@ function draw(){
   ctx.drawImage(staticLayer,0,0,W,Hh);
   var cs=L.cs,r,c,i;
   for(r=0;r<rs.rows;r++)for(c=0;c<rs.cols;c++){i=r*rs.cols+c;var v=rs.cells[i];if(!v)continue;
-    if(v==='#'){var bsz2=Math.min(cs,L.rh);ctx.drawImage(stitchSpr['#'],L.px+c*cs+(cs-bsz2)/2,L.py+r*L.rh+(L.rh-bsz2)/2,bsz2,bsz2+2)}
+    if(v==='*')ctx.drawImage(stitchSpr['*'],L.px+c*cs,L.py+r*L.rh,cs,L.rh+2);
+    else if(v==='#'){var bsz2=Math.min(cs,L.rh);ctx.drawImage(stitchSpr['#'],L.px+c*cs+(cs-bsz2)/2,L.py+r*L.rh+(L.rh-bsz2)/2,bsz2,bsz2+2)}
     else ctx.drawImage(stitchSpr[rs.hp[i]===2?v+'!':v],L.px+c*cs,L.py+r*L.rh-L.rh*KNIT_OY,cs,L.rh*KNIT_H+2)}
+  if(rs.blocked>0){   // how many spools are still needed to open the blocked cells
+    var bl=null;for(i=0;i<rs.cells.length;i++)if(rs.cells[i]==='*'){if(!bl)bl={r:Math.floor(i/rs.cols),c0:i%rs.cols,c1:i%rs.cols};else if(Math.floor(i/rs.cols)===bl.r)bl.c1=i%rs.cols}
+    if(bl){var need=Math.max(0,rs.blockOpen-rs.completed),bx=L.px+(bl.c0+bl.c1+1)/2*cs,by=L.py+bl.r*L.rh+L.rh/2,lr=Math.max(8,Math.min(cs,L.rh)*.62);
+      ctx.fillStyle='#24204F';ctx.beginPath();ctx.arc(bx,by,lr,0,7);ctx.fill();ctx.strokeStyle='#FFD34E';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#FFD34E';ctx.font='700 '+Math.round(lr*1.05)+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(need,bx,by+1)}
+  }
   ctx.fillStyle='rgba(55,201,232,.7)';
   for(c=0;c<rs.cols;c++){var col=R.exposedColor(rs,c);if(col){var p=cellPos(rs.bottom[c],c);ctx.fillRect(p.x-cs*.2,p.y+L.rh*.62,cs*.4,2.2)}}
   ctx.restore();
@@ -236,7 +261,8 @@ function draw(){
   var bs=L.ss*.92;
   for(i=0;i<rs.slotCap;i++){var s=rs.slots[i];if(!s)continue;var vv=visOf(s,i),q=slotPoint(i);
     var sq=vv.land<1?1-Math.sin(vv.land*Math.PI)*.12:1,wob=vv.pulse?Math.sin(vv.pulse*22)*.05:0;
-    drawBall(q.x,q.y-6,bs,s.color,{badge:s.count,scale:1+wob,squash:sq})}
+    var frac=s.cap?s.count/s.cap:1;
+    drawBall(q.x,q.y-6,bs,s.color,{badge:s.count,gauge:frac,scale:(.78+.22*frac)*(1+wob),squash:sq})}
   ghosts.forEach(function(g){var e=ease(Math.min(1,g.t));drawBall(g.x,g.y-6-e*18,bs,g.color,{scale:1+e*.35,alpha:1-e})});
   // box
   var bsz=ballSize();
@@ -245,7 +271,7 @@ function draw(){
     for(var j=shown-1;j>=0;j--){var sp=colm[j],p=trayPos(c,j),top=j===0,locked=R.isLocked(rs,sp);
       var pop=Math.min(1,Math.max(0,intro*2-.15*c-.1*j));if(pop<=0)continue;
       var hinted=hint&&hint.c===c&&j===0;
-      drawBall(p.x,p.y-L.tw*.02,bsz,sp.color,{hidden:sp.hidden&&!top,alpha:(top||needle)&&!locked?1:.55,
+      drawBall(p.x,p.y-L.tw*.02,bsz,sp.color,{hidden:sp.hidden&&!top,badge:top&&!locked?sp.count:null,alpha:(top||needle)&&!locked?1:.55,
         scale:(top?1:.8)*backOut(pop)*(hinted?1+Math.sin(hint.t*8)*.08:1),
         lock:locked?(sp.lock-rs.completed):0,glow:hinted?'rgba(255,211,78,.95)':(needle&&!top&&!locked?'rgba(55,201,232,.95)':null)});
     }
@@ -312,7 +338,7 @@ function step(dt){
   }
   if(!busy&&R.isStuck(rs)){
     state='ending';shakeT=1;
-    endTimer=setTimeout(function(){if(state!=='ending')return;state='over';if(cb.onLose)cb.onLose({n:def.n})},500);
+    endTimer=setTimeout(function(){if(state!=='ending')return;state='over';if(cb.onLose)cb.onLose({n:def.n,reason:R.freeSlot(rs)<0?'full':'nospools',left:rs.left+rs.buttons})},500);
   }
 }
 var pullSound=0;
@@ -327,6 +353,7 @@ function applyEvents(ev){
       if(++pullSound%2===0)H.audio.sfx('pull');
     }else if(e.type==='done'){var p=slotPos(e.slot);ghosts.push({x:p.x,y:p.y,color:e.color,t:0});burst(p.x,p.y-8,'#FFD34E',12,2.6,true);
       H.audio.sfx('done');H.haptic(15);if(cb.onSpoolDone)cb.onSpoolDone();
+    }else if(e.type==='unblock'){var u=cellPos(e.r,e.c);burst(u.x,u.y,'#FFD34E',8,2.4,true);H.audio.sfx('done');H.haptic(20);
     }else if(e.type==='button'){var b=cellPos(e.r,e.c);burst(b.x,b.y,'#e6cfa8',10,2.2,false);H.audio.sfx('pick')}
   });
   emit();
@@ -364,7 +391,8 @@ function boost(k){
   if(state!=='play')return false;
   var ok=false;
   if(k==='needle'){needle=!needle;if(needle){toast('Toca cualquier ovillo de la caja');sparkle('#37C9E8')}emit();return needle}
-  if(k==='hint'){var m=R.bestMove(rs);if(!m){toast('Ahora no hay un ovillo útil: libera un hueco');return false}
+  // hint: a spool that still leads to a finish if one is found quickly, else the best-looking one
+  if(k==='hint'){var sr=R.searchFrom(rs,{budget:600,width:3}),m=sr.ok&&sr.c!=null?{c:sr.c}:R.bestMove(rs);if(!m){toast('Ahora no hay un ovillo útil: libera un hueco');return false}
     if(!H.economy.useBoost('hint'))return false;hint={c:m.c,t:0};emit();return true}
   if(k==='slot'){if(rs.slotCap>=R.MAX_SLOTS){toast('Ya tienes el máximo de huecos');return false}
     if(!H.economy.useBoost('slot'))return false;R.addSlot(rs);sizeKey='';ok=true;ensureLayout();ringFx(slotPos(rs.slotCap-1),'#37C9E8')}
