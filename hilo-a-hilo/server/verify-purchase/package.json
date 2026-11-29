@@ -1,0 +1,9 @@
+{
+  "name": "hilo-verify-purchase",
+  "private": true,
+  "description": "Verifica compras de Hilo a Hilo con Google Play antes de entregarlas.",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "googleapis": "^144.0.0" }
+}

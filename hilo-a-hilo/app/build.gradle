@@ -2,23 +2,48 @@ plugins {
     id 'com.android.application'
 }
 
+// Values that come from the environment (GitHub secrets/variables or ~/.gradle/gradle.properties).
+// Nothing secret is stored in the repository.
+def prop = { String name -> (project.findProperty(name) ?: System.getenv(name) ?: '').toString() }
+def keystoreFile = prop('HILO_KEYSTORE_FILE')
+
 android {
     namespace 'com.hiloahilo.juego'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.hiloahilo.juego'
         minSdk 26
-        targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        targetSdk 36
+        versionCode 4
+        versionName '2.0'
+        // Public RSA key from Play Console (Monetization setup > Licensing). Safe to ship.
+        buildConfigField 'String', 'PLAY_LICENSE_KEY', "\"${prop('HILO_PLAY_LICENSE_KEY')}\""
+        // Optional HTTPS endpoint that double-checks purchases with Google (see server/verify-purchase).
+        buildConfigField 'String', 'VERIFY_URL', "\"${prop('HILO_VERIFY_URL')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        upload {
+            if (keystoreFile) {
+                storeFile file(keystoreFile)
+                storePassword prop('HILO_KEYSTORE_PASSWORD')
+                keyAlias prop('HILO_KEY_ALIAS')
+                keyPassword prop('HILO_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Signed with the debug key so the APK installs directly on a phone.
-            signingConfig signingConfigs.debug
+            // With an upload key configured, release builds are signed for Google Play.
+            // Without one, they use the debug key so the APK still installs for testing.
+            signingConfig keystoreFile ? signingConfigs.upload : signingConfigs.debug
         }
     }
 
@@ -26,4 +51,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.android.billingclient:billing:7.1.1'
 }

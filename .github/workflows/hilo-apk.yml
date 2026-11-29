@@ -17,6 +17,13 @@ jobs:
     defaults:
       run:
         working-directory: hilo-a-hilo
+    env:
+      # Optional, set in Settings > Secrets and variables > Actions. Nothing secret is in the repo.
+      HILO_PLAY_LICENSE_KEY: ${{ secrets.HILO_PLAY_LICENSE_KEY }}
+      HILO_VERIFY_URL: ${{ vars.HILO_VERIFY_URL }}
+      HILO_KEYSTORE_PASSWORD: ${{ secrets.HILO_KEYSTORE_PASSWORD }}
+      HILO_KEY_ALIAS: ${{ secrets.HILO_KEY_ALIAS }}
+      HILO_KEY_PASSWORD: ${{ secrets.HILO_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,27 +32,52 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check the 300 levels
+        run: node tests/levels.js
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
-      - name: Build APK
-        run: gradle --no-daemon assembleRelease
+      - name: Upload key (only if the secret exists)
+        env:
+          HILO_KEYSTORE_B64: ${{ secrets.HILO_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$HILO_KEYSTORE_B64" ]; then
+            echo "$HILO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "HILO_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Firmando con la llave de subida."
+          else
+            echo "Sin llave de subida: la APK se firma con una llave de prueba."
+          fi
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk HiloAHilo.apk
+      - name: Build APK (and AAB when signed for Play)
+        run: |
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk HiloAHilo.apk
+          if [ -n "$HILO_KEYSTORE_FILE" ]; then
+            gradle --no-daemon bundleRelease
+            cp app/build/outputs/bundle/release/app-release.aab HiloAHilo.aab
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: HiloAHilo-apk
-          path: hilo-a-hilo/HiloAHilo.apk
+          name: HiloAHilo
+          path: |
+            hilo-a-hilo/HiloAHilo.apk
+            hilo-a-hilo/HiloAHilo.aab
+          if-no-files-found: warn
 
-      - name: Publish as a pre-release
+      - name: Publish the APK as a pre-release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: hilo-a-hilo-build-${{ github.run_number }}
           name: Hilo a Hilo (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
           prerelease: true
-          body: APK del juego Hilo a Hilo. Descárgala en el teléfono y ábrela para instalar.
+          body: APK de prueba de Hilo a Hilo. Descárgala en el teléfono y ábrela para instalar.
           files: hilo-a-hilo/HiloAHilo.apk

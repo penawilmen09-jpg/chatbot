@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.HiloAHilo" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/felt</item>
-        <item name="android:statusBarColor">@color/felt</item>
-        <item name="android:navigationBarColor">@color/felt</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
     </style>
-    <color name="felt">#1D5652</color>
+    <color name="night">#17143A</color>
+    <color name="purple">#5B37A8</color>
 </resources>

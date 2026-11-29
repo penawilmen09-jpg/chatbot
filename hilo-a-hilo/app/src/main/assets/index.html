@@ -23,17 +23,19 @@ window.addEventListener('load',function(){setTimeout(function(){
   <defs>
     <linearGradient id="gDiscTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c7c0ee"/></linearGradient>
     <linearGradient id="gDiscBot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4ff"/><stop offset="1" stop-color="#8f86c2"/></linearGradient>
+    <radialGradient id="gBall" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0a0623" stop-opacity=".45"/></radialGradient>
     <linearGradient id="gThread" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".3" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
     <symbol id="spool" viewBox="0 0 60 70">
-      <ellipse cx="30" cy="65" rx="22" ry="4.5" fill="#0a0623" opacity=".35"/>
-      <ellipse cx="30" cy="58" rx="25" ry="7" fill="url(#gDiscBot)"/>
-      <rect x="13" y="14" width="34" height="43" fill="currentColor"/>
-      <rect x="13" y="14" width="34" height="43" fill="url(#gThread)"/>
-      <path d="M13 21l34 3M13 28l34 3M13 35l34 3M13 42l34 3M13 49l34 3" stroke="#000" stroke-opacity=".15" stroke-width="1.3"/>
-      <ellipse cx="30" cy="15" rx="25" ry="7" fill="#8f86c2"/>
-      <ellipse cx="30" cy="13" rx="25" ry="7" fill="url(#gDiscTop)"/>
-      <ellipse cx="30" cy="13" rx="3.6" ry="1.6" fill="#5b37a8"/>
-      <ellipse cx="22" cy="11" rx="5" ry="1.6" fill="#fff" opacity=".8"/>
+      <ellipse cx="30" cy="64" rx="20" ry="4.5" fill="#0a0623" opacity=".35"/>
+      <circle cx="30" cy="34" r="25" fill="currentColor"/>
+      <circle cx="30" cy="34" r="25" fill="url(#gBall)"/>
+      <g fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2">
+        <path d="M8 26c14 4 30 4 44-6M6 38c16 6 34 4 48-8M10 50c14 4 28 2 40-10"/>
+        <path d="M22 10c6 12 8 34 2 48M36 9c-6 14-6 34 2 50" stroke-opacity=".12"/>
+      </g>
+      <g fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6"><path d="M12 20c12 6 26 6 38 0M9 31c14 6 30 6 42-2"/></g>
+      <ellipse cx="21" cy="21" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-30 21 21)"/>
+      <path d="M48 50c5 4 7 8 5 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
     </symbol>
   </defs>
 </svg>
@@ -56,15 +58,16 @@ window.addEventListener('load',function(){setTimeout(function(){
     <div class="topbar">
       <div class="coins" aria-label="Monedas"><i class="coin"></i><b data-coins>0</b></div>
       <span class="grow"></span>
+      <button class="icon-btn" data-act="help" data-icon="help" aria-label="Cómo jugar"></button>
       <button class="icon-btn" data-act="settings" data-icon="gear" aria-label="Ajustes"></button>
     </div>
     <div class="menu-hero">
       <div class="emblem" aria-hidden="true">
         <span class="emblem-ring"></span>
-        <svg viewBox="0 0 60 70" class="emblem-spool" style="color:#FF704D"><use href="#spool"/></svg>
+        <canvas class="emblem-yarn" id="emblemYarn" width="160" height="160"></canvas>
       </div>
       <h1 class="logo"><span class="l1">Hilo</span><span class="l2">a</span><span class="l3">Hilo</span></h1>
-      <p class="tagline">Deshaz bordados de punto de cruz, carrete a carrete.</p>
+      <p class="tagline">Deshaz bordados de punto de cruz, ovillo a ovillo.</p>
     </div>
     <div class="menu-actions">
       <button class="btn btn-coral btn-play" data-act="continue">
@@ -74,11 +77,12 @@ window.addEventListener('load',function(){setTimeout(function(){
       </button>
       <div class="menu-grid">
         <button class="tile" data-act="map"><span class="tile-ic t-purple" data-icon="map"></span>Niveles</button>
+        <button class="tile" data-act="daily"><span class="tile-ic t-teal" data-icon="target"></span>Objetivos<i class="dot" data-daily-dot hidden></i></button>
         <button class="tile" data-act="shop"><span class="tile-ic t-gold" data-icon="bag"></span>Tienda<i class="dot" data-gift-dot hidden></i></button>
-        <button class="tile" data-act="help"><span class="tile-ic t-teal" data-icon="help"></span>Cómo jugar</button>
       </div>
+      <div class="event-banner" data-event hidden><span data-icon="star"></span>Fin de semana de lana: monedas dobles al completar niveles nuevos</div>
     </div>
-    <p class="ver">Versión <span data-version>1.2</span></p>
+    <p class="ver"><span data-world-progress></span> · Versión <span data-version>2.0</span></p>
   </section>
 
   <!-- ===== MAPA DE NIVELES ===== -->
@@ -101,7 +105,8 @@ window.addEventListener('load',function(){setTimeout(function(){
             <p class="eyebrow" id="sheetChapter">Bastidor 1</p>
             <h3 id="sheetTitle">Nivel 1</h3>
             <p class="sheet-name" id="sheetName">Corazón</p>
-            <div class="sheet-meta"><span class="stars" id="sheetStars"></span><span class="chip" id="sheetDiff">Fácil</span></div>
+            <div class="sheet-meta"><span class="stars" id="sheetStars"></span><span class="chip" id="sheetDiff">Fácil</span><span class="chip chip-kind" id="sheetKind" hidden></span></div>
+            <div class="sheet-goals" id="sheetGoals"></div>
           </div>
         </div>
         <button class="btn btn-coral btn-lg" data-act="play-selected"><span class="btn-ic" data-icon="play"></span><span id="sheetPlay">Jugar</span></button>
@@ -119,14 +124,17 @@ window.addEventListener('load',function(){setTimeout(function(){
       </div>
       <div class="hud-chips">
         <div class="coins sm" aria-label="Monedas"><i class="coin"></i><b data-coins>0</b></div>
-        <div class="spools-chip" aria-label="Carretes por usar"><span data-icon="spool"></span><b id="gSpools">0</b></div>
       </div>
     </header>
+    <div class="goals" id="gGoals" aria-label="Objetivos del nivel"></div>
     <div class="stage" id="stage"><canvas id="cv"></canvas></div>
-    <footer class="toolbar">
+    <footer class="toolbar" id="toolbar">
       <button class="tool t-purple" data-act="boost-slot"><span class="tool-ic" data-icon="slot"></span><em>Hueco</em><span class="n" data-boost="slot">2</span></button>
+      <button class="tool t-teal" data-act="boost-undo"><span class="tool-ic" data-icon="undo"></span><em>Deshacer</em><span class="n" data-boost="undo">2</span></button>
       <button class="tool t-teal" data-act="boost-needle" id="bNeedle"><span class="tool-ic" data-icon="needle"></span><em>Aguja</em><span class="n" data-boost="needle">2</span></button>
       <button class="tool t-coral" data-act="boost-shuffle"><span class="tool-ic" data-icon="shuffle"></span><em>Revolver</em><span class="n" data-boost="shuffle">2</span></button>
+      <button class="tool t-gold" data-act="boost-hint"><span class="tool-ic" data-icon="hint"></span><em>Pista</em><span class="n" data-boost="hint">3</span></button>
+      <button class="tool t-coral" data-act="boost-scissors" id="bScissors"><span class="tool-ic" data-icon="scissors"></span><em>Tijeras</em><span class="n" data-boost="scissors">1</span></button>
     </footer>
   </section>
 
@@ -145,11 +153,16 @@ window.addEventListener('load',function(){setTimeout(function(){
   </div>
 </div>
 
+<script src="js/worlds.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/data.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/economy.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/game.js"></script>
+<script src="js/billing.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
