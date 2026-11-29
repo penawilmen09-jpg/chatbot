@@ -27,7 +27,7 @@ for(const l of L){
   if(H<7||H>16||W<7||W>16)err(n,'tamaño fuera de rango '+W+'x'+H);
   l.rows.forEach((r,i)=>{if(r.length!==W)err(n,'fila '+i+' de ancho distinto');for(const ch of r)if(ch!=='#'&&!keys.has(ch))err(n,'color desconocido '+ch)});
   l.knots.forEach(([y,x])=>{if(!(l.rows[y]&&l.rows[y][x]&&l.rows[y][x]!=='#'))err(n,'nudo fuera de una puntada')});
-  if(!(l.slots>=4&&l.slots<=6))err(n,'huecos '+l.slots);
+  if(!(l.slots>=3&&l.slots<=6))err(n,'huecos '+l.slots);
   if(!(l.coins>0))err(n,'sin recompensa');
   if(!(l.diff>=1&&l.diff<=10))err(n,'dificultad '+l.diff);
   // spools parse and thread balance
@@ -52,12 +52,15 @@ check('Los 300 tableros son distintos entre sí',dup===0,dup+' repetidos');
 
 // completable with the game's rules: one pocket less than given (normal/reward), exact for hard/boss
 let solved=0;const notSolved=[];
-for(const l of L){const margin=l.kind==='hard'||l.kind==='boss'?0:-1;const r=R.solve(l,{slotDelta:margin});if(r.ok)solved++;else notSolved.push(l.n)}
-check('Los 300 niveles se pueden completar con las reglas del juego (con un hueco menos en niveles normales)',solved===300,solved+'/300'+(notSolved.length?' fallan: '+notSolved.slice(0,10).join(','):''));
+for(const l of L){const margin=l.n<=3?-1:0;const r=R.solve(l,{slotDelta:margin});if(r.ok)solved++;else notSolved.push(l.n)}
+check('Los 300 niveles se pueden completar con las reglas del juego (niveles 1-3 incluso con un hueco menos)',solved===300,solved+'/300'+(notSolved.length?' fallan: '+notSolved.slice(0,10).join(','):''));
 // and none needs a power-up: solve with exactly the given pockets also works
 check('Ningún nivel necesita potenciadores (se completa con los huecos que da el nivel)',L.every(l=>R.solve(l).ok));
 
 // worlds, special levels, variety, progression
+const noSpare=L.filter(l=>{for(let k=1;k<=7;k++)if(R.solve(Object.assign({},l,{slots:k})).ok)return k===l.slots;return false}).length;
+check('Dificultad: muchos niveles no dejan ningún hueco de sobra',noSpare>=60,noSpare+' de 300 usan todos sus huecos');
+check('Dificultad: desde el nivel 4 ningún nivel normal da más de 4 huecos',L.filter(l=>l.n>3&&l.kind!=='reward').every(l=>l.slots<=4));
 check('Diez mundos de 30 niveles',WORLDS.length===10&&WORLDS.every(w=>L.filter(l=>l.w===w.id).length===30));
 check('Cada mundo tiene 2 niveles de recompensa, 2 difíciles y 1 jefe',WORLDS.every(w=>{const k=L.filter(l=>l.w===w.id).map(l=>l.kind);return k.filter(x=>x==='reward').length===2&&k.filter(x=>x==='hard').length===2&&k.filter(x=>x==='boss').length===1}));
 const avg=(w,f)=>{const a=L.filter(l=>l.w===w);return a.reduce((s,l)=>s+f(l),0)/a.length};

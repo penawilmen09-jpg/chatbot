@@ -15,8 +15,8 @@ android {
         applicationId 'com.hiloahilo.juego'
         minSdk 26
         targetSdk 36
-        versionCode 7
-        versionName '2.3'
+        versionCode 8
+        versionName '2.4'
         // Public RSA key from Play Console (Monetization setup > Licensing). Safe to ship.
         buildConfigField 'String', 'PLAY_LICENSE_KEY', "\"${prop('HILO_PLAY_LICENSE_KEY')}\""
         // Optional HTTPS endpoint that double-checks purchases with Google (see server/verify-purchase).

@@ -185,12 +185,13 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
   await p.screenshot({path:path.join(SHOTS,'shop_packs.png')});
   const packs=await p.$$eval('#panel [data-act=iap]',bs=>bs.map(b=>({dis:b.disabled,txt:b.textContent})));
   check('12. Tienda: sin Google Play los 5 productos de dinero real no se pueden comprar y lo explica',packs.length===5&&packs.every(b=>b.dis)&&(await p.$eval('#panel .billing-note',e=>e.textContent)).includes('Google Play'));
+  await p.evaluate(()=>{Hilo.save.get().coins+=600;Hilo.save.write();Hilo.ui.refresh()});   // potenciadores cuestan 300
   await tap(p,'#panel [data-act=tab-boosts]');
   const c0=(await info(p)).coins,h0=(await info(p)).boost.hint;
   await tap(p,'#panel [data-act=buy-boost][data-id=hint]');
   check('13. Comprar con monedas pide confirmación y todavía no cobra',(await info(p)).dialog==='confirm'&&(await info(p)).coins===c0);
   await tap(p,'#panel [data-act=confirm-buy]');await sleep(300);s=await info(p);
-  check('   Confirmar cobra el precio exacto y entrega la Pista',s.coins===c0-15&&s.boost.hint===h0+1&&s.dialog==='reward',`monedas ${c0}→${s.coins}`);
+  check('   Confirmar cobra el precio exacto (300) y entrega la Pista',s.coins===c0-300&&s.boost.hint===h0+1&&s.dialog==='reward',`monedas ${c0}→${s.coins}`);
   await tap(p,'#panel .actions .btn');await sleep(300);
   await tap(p,'#panel [data-act=tab-frames]');
   await p.evaluate(()=>{Hilo.save.get().coins+=300;Hilo.save.write();Hilo.ui.refresh()});await tap(p,'#panel [data-act=tab-frames]');
@@ -296,7 +297,7 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
     const cdp=await ctx.newCDPSession(pg);await cdp.send('Emulation.setCPUThrottlingRate',{rate:10});
     await pg.addInitScript(()=>{window.__pcts=[];window.__blank=0;window.__frames=0;
       const tick=()=>{const l=document.getElementById('loader');if(l){window.__frames++;
-        const pct=document.getElementById('ldPct');if(pct)__pcts.push(parseInt(pct.textContent));
+        const pct=document.getElementById('ldPct');const v=pct?parseInt(pct.textContent):NaN;if(!isNaN(v))__pcts.push(v);   // the element can exist a moment before its text is parsed
         const loaderShown=!l.hidden&&!l.classList.contains('done');
         const screenShown=!!document.querySelector('.screen.active');
         if(!loaderShown&&!screenShown)__blank++}

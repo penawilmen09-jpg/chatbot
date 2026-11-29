@@ -5,12 +5,12 @@
 var S=function(){return H.save.get()};
 
 var BOOSTS={
-  slot:    {name:'Hueco extra',desc:'Un hueco más para ovillos en este nivel.',price:40,icon:'slot',tone:'t-purple'},
-  undo:    {name:'Deshacer',desc:'Devuelve a la caja el último ovillo que pusiste.',price:20,icon:'undo',tone:'t-teal'},
-  needle:  {name:'Aguja',desc:'Saca un ovillo tapado de cualquier parte de la caja.',price:30,icon:'needle',tone:'t-teal'},
-  shuffle: {name:'Revolver',desc:'Mezcla la caja y sube los colores que se pueden jalar.',price:25,icon:'shuffle',tone:'t-coral'},
-  hint:    {name:'Pista',desc:'Señala el mejor ovillo para el siguiente movimiento.',price:15,icon:'hint',tone:'t-gold'},
-  scissors:{name:'Tijeras',desc:'Corta todos los botones y desata todos los nudos del bordado.',price:60,icon:'scissors',tone:'t-coral'},
+  slot:    {name:'Hueco extra',desc:'Un hueco más para ovillos en este nivel.',price:300,icon:'slot',tone:'t-purple'},
+  undo:    {name:'Deshacer',desc:'Devuelve a la caja el último ovillo que pusiste.',price:300,icon:'undo',tone:'t-teal'},
+  needle:  {name:'Aguja',desc:'Saca un ovillo tapado de cualquier parte de la caja.',price:300,icon:'needle',tone:'t-teal'},
+  shuffle: {name:'Revolver',desc:'Mezcla la caja y sube los colores que se pueden jalar.',price:300,icon:'shuffle',tone:'t-coral'},
+  hint:    {name:'Pista',desc:'Señala el mejor ovillo para el siguiente movimiento.',price:300,icon:'hint',tone:'t-gold'},
+  scissors:{name:'Tijeras',desc:'Corta todos los botones y desata todos los nudos del bordado.',price:300,icon:'scissors',tone:'t-coral'},
 };
 var FRAMES={
   morado:  {name:'Morado clásico',price:0,a:'#a983ff',b:'#8054D9',c:'#5b37a8',edge:'#3b2380',lip:'#4a2c96'},

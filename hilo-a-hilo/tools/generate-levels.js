@@ -93,7 +93,7 @@ function levelPlan(n){
   const w=Math.ceil(n/PER_WORLD),i=(n-1)%PER_WORLD+1,t=(n-1)/(TOTAL-1),world=WORLDS[w-1];
   const kind=i===30?'boss':(i===10||i===20)?'reward':(i===15||i===25)?'hard':'normal';
   let base=8+Math.round(t*7);if(kind==='reward')base-=2;if(kind==='boss')base+=1;
-  let k=Math.min(world.colors.length,7,2+Math.floor((w-1)*.55)+(i>15?1:0));
+  let k=Math.min(world.colors.length,7,3+Math.floor((w-1)*.5)+(i>15?1:0));
   if(kind==='reward')k=Math.max(2,k-1);if(kind==='boss')k=Math.min(7,world.colors.length,k+1);
   return {n,w,i,t,world,kind,base,k};
 }
@@ -125,8 +125,8 @@ function design(p,r,attempt){
 function obstacles(p,rows,r,ease){
   const H=rows.length,W=rows[0].length,g=rows.map(s=>s.split(''));
   const knots=[];
-  let nb=p.n>=61?(p.n===61?1:1+Math.floor(p.t*6)):0;
-  let nk=p.n>=31?(p.n===31?2:2+Math.floor(p.t*12*(W*H)/150)):0;
+  let nb=p.n>=61?(p.n===61?1:1+Math.floor(p.t*8)):0;
+  let nk=p.n>=31?(p.n===31?2:3+Math.floor(p.t*16*(W*H)/150)):0;
   if(p.kind==='reward'){nb=Math.min(nb,1);nk=Math.min(nk,2)}
   nb=Math.max(0,nb-ease);nk=Math.max(0,nk-ease*2);
   for(let a=0;a<200&&nb>0;a++){const y=rint(r,0,H-1),x=rint(r,1,W-2);
@@ -138,11 +138,13 @@ function obstacles(p,rows,r,ease){
 }
 function make(n){
   const p=levelPlan(n);
-  const margin=p.kind==='hard'||p.kind==='boss'?0:-1;
+  // Only levels 1-3 keep a spare pocket (to learn); every other level needs all of its pockets.
+  const margin=n<=3?-1:0;
   // Pockets are the main difficulty dial: 6 at the start and on reward levels,
   // 5 in most of the game, 4 on hard/boss levels from world 6 and everywhere from world 8.
-  const tight=(p.w>=8&&p.kind!=='reward')||(p.w>=6&&(p.kind==='hard'||p.kind==='boss'));
-  const slots=n<=5||p.kind==='reward'?6:tight?4:5;
+  // Pockets: 5 on levels 1-3 and reward levels, 4 everywhere else, 3 on hard/boss levels from world 7.
+  const special=p.kind==='hard'||p.kind==='boss';
+  const slots=n<=3||p.kind==='reward'?5:(p.w>=7&&special?3:4);
   for(let attempt=0;attempt<160;attempt++){
     const r=rng(n*104729+attempt*7919+17);
     const ease=Math.floor(attempt/40);           // after repeated failures, soften the level
@@ -152,10 +154,10 @@ function make(n){
     if(used.has(sig))continue;
     const t=p.t;
     const cfg={
-      capMin:Math.max(3,Math.round(8-4*t)),capMax:Math.max(7,Math.round(18-8*t))+(p.kind==='reward'?4:0),
-      noise:Math.max(.5,(1.5+18*t+(p.kind==='hard'||p.kind==='boss'?5:0)+(p.kind==='reward'?-2:0))*(1-ease*.3)),
-      hidden:n>=12&&p.kind!=='reward'?(.10+.25*t)*(1-ease*.4):0,
-      locks:n>=91&&p.kind!=='reward'?Math.max(0,(n===91?1:1+Math.floor(t*4))-ease):0,
+      capMin:Math.max(3,Math.round(7-4*t)),capMax:Math.max(6,Math.round(15-8*t))+(p.kind==='reward'?3:0),
+      noise:Math.max(.5,(3+22*t+(p.kind==='hard'||p.kind==='boss'?6:0)+(p.kind==='reward'?-1:0))*(1-ease*.3)),
+      hidden:n>=12&&p.kind!=='reward'?(.20+.35*t)*(1-ease*.4):0,
+      locks:n>=91&&p.kind!=='reward'?Math.max(0,(n===91?1:1+Math.floor(t*6))-ease):0,
       lockMax:2+Math.floor(t*5),
       trayCols:ob.rows[0].length>=12?5:4,
     };
