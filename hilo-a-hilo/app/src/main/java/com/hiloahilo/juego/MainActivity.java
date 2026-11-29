@@ -7,6 +7,12 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -25,7 +31,11 @@ import android.window.OnBackInvokedDispatcher;
  *  - Google Play Billing is exposed as window.HiloBilling (BillingBridge).
  *  - Text size ignores the system font scale so the layout always fits.
  *  - Back goes through the game first (dialogs, pause, map); predictive back on Android 13+.
- *  - Content stays clear of the status and navigation bars (edge-to-edge on Android 15+).
+ *  - Immersive full screen: status and navigation bars are hidden while playing.
+ *    A swipe from the edge shows them for a moment; they hide again on their own,
+ *    and immersive mode is re-applied on resume, on focus (after Google Play's
+ *    purchase sheet or any system dialog) and whenever the bars come back.
+ *    Only the camera cutout (notch) is kept clear, so no control sits under it.
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "hilo";
@@ -34,6 +44,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private BillingBridge billing;
     private Object backCallback;
+    private static final String TAG = "HiloImmersive";
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable reHide = this::enterImmersive;
 
     /** Exposed to JavaScript as window.HiloNative. */
     public static class SaveBridge {
@@ -57,10 +70,15 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         int night = Color.parseColor("#17143A");
         getWindow().getDecorView().setBackgroundColor(night);
-        if (Build.VERSION.SDK_INT < 35) {
-            getWindow().setStatusBarColor(Color.parseColor("#2C2565"));
-            getWindow().setNavigationBarColor(night);
+        // draw under the camera cutout too; the WebView padding keeps controls out of it
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
         }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
 
         web = new WebView(this);
         web.setBackgroundColor(night);
@@ -82,20 +100,37 @@ public class MainActivity extends Activity {
                 if (req.isForMainFrame()) view.postDelayed(() -> view.loadUrl(URL), 300);
             }
         });
-        // keep the game clear of the system bars (Android 15+ draws edge to edge)
+        // Padding only for what is really on screen: the cutout always, and the
+        // system bars only if they are visible (they are not, in immersive mode).
         web.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top, bottom, left, right;
+            int top = 0, bottom = 0, left = 0, right = 0;
+            boolean nav, status;
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 top = i.top; bottom = i.bottom; left = i.left; right = i.right;
+                nav = insets.isVisible(WindowInsets.Type.navigationBars());
+                status = insets.isVisible(WindowInsets.Type.statusBars());
             } else {
                 top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
                 left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
+                if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                    android.view.DisplayCutout dc = insets.getDisplayCutout();
+                    top = Math.max(top, dc.getSafeInsetTop()); bottom = Math.max(bottom, dc.getSafeInsetBottom());
+                    left = Math.max(left, dc.getSafeInsetLeft()); right = Math.max(right, dc.getSafeInsetRight());
+                }
+                int f = getWindow().getDecorView().getSystemUiVisibility();
+                nav = (f & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0;
+                status = (f & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0;
             }
             v.setPadding(left, top, right, bottom);
+            Log.i(TAG, "nav=" + nav + " status=" + status + " padding=" + left + "," + top + "," + right + "," + bottom);
+            // if something brought the bars back for good (not the short swipe peek), hide them again
+            ui.removeCallbacks(reHide);
+            if (nav || status) ui.postDelayed(reHide, 1500);
             return insets;
         });
         setContentView(web);
+        enterImmersive();
         web.loadUrl(URL);
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -103,6 +138,40 @@ public class MainActivity extends Activity {
             backCallback = cb;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
         }
+    }
+
+    /** Official immersive APIs: WindowInsetsController on Android 11+, IMMERSIVE_STICKY flags before. */
+    @SuppressWarnings("deprecation")
+    private void enterImmersive() {
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            }
+        } else {
+            View d = w.getDecorView();
+            d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN);
+            d.setOnSystemUiVisibilityChangeListener(vis -> {
+                if ((vis & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0 || (vis & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0) {
+                    ui.removeCallbacks(reHide);
+                    ui.postDelayed(reHide, 1500);
+                }
+            });
+        }
+    }
+
+    // Purchase sheet, permission dialogs, notification shade or app switcher closed: hide again.
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersive();
     }
 
     // The game answers true if it handled Back (closed a dialog, paused, or changed screen).
@@ -126,12 +195,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        enterImmersive();
         if (web != null) web.evaluateJavascript("window.hiloResume && window.hiloResume()", null);
         if (billing != null) billing.restore();   // completes purchases that were pending
     }
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
         if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
         }

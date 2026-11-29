@@ -2,6 +2,7 @@
 <resources>
     <style name="Theme.HiloAHilo" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowFullscreen">true</item>
         <item name="android:statusBarColor">@color/night</item>
         <item name="android:navigationBarColor">@color/night</item>
     </style>

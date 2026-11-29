@@ -81,3 +81,50 @@ jobs:
           prerelease: true
           body: APK de prueba de Hilo a Hilo. Descárgala en el teléfono y ábrela para instalar.
           files: hilo-a-hilo/HiloAHilo.apk
+
+  # Installs the APK on Android emulators and checks immersive full screen like a player would.
+  device-check:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 35]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: HiloAHilo
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on Android API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash hilo-a-hilo/tests/android-immersive.sh apk/HiloAHilo.apk ${{ matrix.api-level }} device-shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-check-api${{ matrix.api-level }}
+          path: device-shots
+
+      - name: Attach screenshots to the release
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hilo-a-hilo-build-${{ github.run_number }}
+          files: |
+            device-shots/*.png
+            device-shots/*.txt
+            device-shots/*.log

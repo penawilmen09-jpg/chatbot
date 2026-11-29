@@ -4,6 +4,8 @@
          so there is no black screen between the launcher and the loading screen. -->
     <style name="Theme.HiloAHilo" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:statusBarColor">@color/night</item>
         <item name="android:navigationBarColor">@color/night</item>
         <item name="android:windowSplashScreenBackground">@color/night</item>

@@ -19,6 +19,7 @@ function go(name,opts){
   closeSheet(true);
   document.querySelectorAll('.screen').forEach(function(el){el.classList.toggle('active',el.id==='scr-'+name)});
   screen=name;
+  try{console.info('HILO pantalla='+name)}catch(e){}   // visible in Android logcat (used by the device test)
   applyWorldTheme(name==='game'&&H.game.level()?H.game.level().w:(name==='map'?H.worldOf(Math.min(300,S().unlocked)).id:1));
   if(name==='map')renderMap(opts||{});
   refresh();
