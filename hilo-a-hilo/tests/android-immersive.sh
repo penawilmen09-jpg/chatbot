@@ -74,6 +74,7 @@ if [ -s "$OUT/api$API-anr.txt" ]; then
   adb shell 'ls -t /data/anr/ 2>/dev/null | head -1' | tr -d '\r' | while read -r f; do [ -n "$f" ] && adb shell cat "/data/anr/$f" > "$OUT/api$API-anr-traces.txt"; done
   grep -A 40 '"main"' "$OUT/api$API-anr-traces.txt" 2>/dev/null | head -60
 fi
+[ -s "$OUT/api$API-anr.txt" ] || rm -f "$OUT/api$API-anr.txt"   # no ANR: no empty file (releases reject empty files)
 adb logcat -d -s HiloImmersive:I > "$OUT/api$API-immersive.log"
 adb logcat -d | grep -E "HILO pantalla|FATAL EXCEPTION|E AndroidRuntime" > "$OUT/api$API-juego.log" || true
 echo "--- pantallas del juego ---"; grep -o "HILO pantalla=[a-z]*" "$OUT/api$API-juego.log"
