@@ -8,7 +8,7 @@ const BOOSTS=['slot','needle','shuffle'];
 
 function defaults(){
   return {v:2,unlocked:1,best:{},coins:0,boost:{slot:2,needle:2,shuffle:2},
-    settings:{music:.5,sfx:.8,vibrate:true},seenHelp:false};
+    settings:{music:.5,sfx:.8,musicOn:true,vibrate:true},seenHelp:false,giftDay:''};
 }
 function readRaw(){
   try{if(window.HiloNative&&window.HiloNative.load){const s=window.HiloNative.load();if(s)return s}}catch(e){}
@@ -38,8 +38,10 @@ function sanitize(o){
   if(o.settings&&typeof o.settings==='object'){
     d.settings.music=vol(o.settings.music,.5);d.settings.sfx=vol(o.settings.sfx,.8);
     d.settings.vibrate=o.settings.vibrate!==false;
+    d.settings.musicOn=o.settings.musicOn!==false;
   }
   d.seenHelp=!!o.seenHelp;
+  d.giftDay=typeof o.giftDay==='string'?o.giftDay.slice(0,10):'';
   return d;
 }
 // v1.0 stored loose keys (hilo.level, hilo.coins, ...). Bring them over once.
@@ -83,6 +85,10 @@ H.save={
   },
   addCoins(k){data.coins=Math.max(0,data.coins+k);write()},
   spend(k){if(data.coins<k)return false;data.coins-=k;write();return true},
+  // Daily gift: once per calendar day (phone's local date).
+  today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')},
+  giftReady(){return data.giftDay!==H.save.today()},
+  claimGift(amount){if(!H.save.giftReady())return false;data.giftDay=H.save.today();data.coins+=amount;write();return true},
   reset(){const s=data.settings;data=defaults();data.settings=s;data.seenHelp=true;write()},
   _sanitize:sanitize,
 };

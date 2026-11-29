@@ -2,7 +2,7 @@
    The eight designs and the generator are unchanged from v1.0, so every
    level number produces exactly the same puzzle as before. */
 (function(H){
-const PAL={b:'#8cc8f0',B:'#3d7be0',R:'#e2453c',W:'#fffdf7',G:'#4cb35a',g:'#2c7a49',Y:'#f6c343',O:'#f08a3c',K:'#6b4a3a',P:'#f28cb1',V:'#6c4bb6',T:'#2bb3a3'};
+const PAL={b:'#8cc8f0',B:'#3d7be0',R:'#e2453c',W:'#fffdf7',G:'#4cb35a',g:'#2c7a49',Y:'#f6c343',O:'#f08a3c',K:'#6b4a3a',P:'#f28cb1',V:'#6c4bb6',T:'#37C9E8'};
 const NAMES={b:'celeste',B:'azul',R:'rojo',W:'blanco',G:'verde',g:'pino',Y:'amarillo',O:'naranja',K:'café',P:'rosa',V:'violeta',T:'turquesa'};
 const DESIGNS=[
  {name:'Corazón',map:[
@@ -67,7 +67,7 @@ function makeLevel(n){
 function buildWith(cfg,n){
   const R=rng(cfg.seed), map=cfg.design.map, rows=map.length, cols=map[0].length;
   const grid=map.map(r=>r.split('')), byColor={};
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=grid[r][c];(byColor[k]??=[]).push({r,c,depth:rows-1-r})}
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=grid[r][c];(byColor[k]||(byColor[k]=[])).push({r,c,depth:rows-1-r})}
   const spools=[];
   for(const k in byColor){// Random tie-break key drawn up front, then a consistent comparator: the
     // result no longer depends on the browser's sort algorithm (v1.0 bug).

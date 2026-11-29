@@ -159,6 +159,22 @@ async function backToMapFromGame(p){
   await verifyLevelLoaded(p,5,'siguiente');
   await backToMapFromGame(p);
 
+  // tools: each one really acts on the board
+  await startFromMap(p,5);
+  const t0=await p.evaluate(()=>({slots:Hilo.game._debug().slotCap,boost:Object.assign({},Hilo.save.get().boost),coins:Hilo.save.get().coins}));
+  await tap(p,'#scr-game [data-act=boost-slot]');await sleep(300);
+  const t1=await p.evaluate(()=>({slots:Hilo.game._debug().slotCap,boost:Object.assign({},Hilo.save.get().boost)}));
+  await tap(p,'#scr-game [data-act=boost-needle]');await sleep(200);
+  const needleOn=await p.evaluate(()=>Hilo.game.needle()&&document.getElementById('bNeedle').classList.contains('on'));
+  await tap(p,'#scr-game [data-act=boost-needle]');await sleep(200);
+  const top0=await p.evaluate(()=>JSON.stringify(Hilo.game.level().tray.map(c=>c.map(x=>x.id))));
+  await tap(p,'#scr-game [data-act=boost-shuffle]');await sleep(400);
+  const top1=await p.evaluate(()=>JSON.stringify(Hilo.game.level().tray.map(c=>c.map(x=>x.id))));
+  await p.screenshot({path:path.join(SHOTS,'tools.png')});
+  check('Herramientas: hueco extra suma un hueco, aguja se activa, revolver reordena la caja',
+    t1.slots===t0.slots+1&&(t1.boost.slot===t0.boost.slot-1||t0.boost.slot===0)&&needleOn&&top0!==top1,`huecos ${t0.slots}→${t1.slots}`);
+  await backToMapFromGame(p);
+
   // regression of the v1.0 bug: replaying an early level must not relock later ones
   await startFromMap(p,1);r=await playToEnd(p);s=await info(p);
   check('Ganar otra vez el nivel 1 no bloquea niveles (error de la v1.0)',r==='win'&&s.unlocked===5,`unlocked=${s.unlocked}`);
@@ -182,19 +198,72 @@ async function backToMapFromGame(p){
   const b4=await p.evaluate(()=>window.hiloBack());
   check('Atrás: partida→pausa, pausa→continúa, mapa→menú, menú→cerrar app',okPause&&okResume&&okMenu&&b4===false,`${okPause},${okResume},${okMenu},${b4}`);
 
+  // defeat: fill every slot with spools that cannot pull (real taps, Needle for buried ones)
+  await startFromMap(p,2);
+  const unl0=(await info(p)).unlocked;
+  await p.evaluate(()=>{Hilo.save.get().boost.needle=Math.max(Hilo.save.get().boost.needle,9)});
+  for(let k=0;k<10;k++){
+    if(await p.evaluate(()=>Hilo.ui.dialog()||Hilo.game.state()!=='play'))break;
+    const t=await p.evaluate(()=>{const d=Hilo.game._debug(),L=d.L,lay=d.lay;const ex=new Set();for(let c=0;c<L.cols;c++){const r=L.bottom[c];if(r>=0)ex.add(L.grid[r][c])}
+      const r=document.getElementById('cv').getBoundingClientRect();
+      for(let c=0;c<L.tray.length;c++)for(let j=0;j<L.tray[c].length;j++)if(!ex.has(L.tray[c][j].color))return {x:r.left+lay.tx+c*lay.tw+lay.tw/2,y:r.top+lay.trayTop+12+j*lay.th+lay.th/2,j};return null});
+    if(!t)break;
+    if(t.j>0){await tap(p,'#scr-game [data-act=boost-needle]')}
+    await p.touchscreen.tap(t.x,t.y);await sleep(450);
+  }
+  await sleep(1000);
+  s=await info(p);
+  await p.screenshot({path:path.join(SHOTS,'lose.png')});
+  check('Al llenar los huecos sin salida aparece la pantalla de derrota',s.dialog==='lose'&&s.state==='over',`diálogo=${s.dialog}`);
+  await tap(p,'#panel [data-act=restart]');await sleep(900);
+  s=await info(p);
+  check('Reintentar reinicia el mismo nivel desde cero',await waitPlayable(p)&&s.level===2&&(await p.evaluate(()=>Hilo.game.level().left===Hilo.game.level().total)));
+  check('Perder no cambia el progreso del mapa',s.unlocked===unl0,`unlocked=${s.unlocked}`);
+  await backToMapFromGame(p);
+  await tap(p,'#scr-map [data-act=menu]');await sleep(600);
+
   // settings and shop open and close
   await tap(p,'#scr-menu [data-act=settings]');await sleep(300);
   await p.screenshot({path:path.join(SHOTS,'settings.png')});
   await p.$eval('#volMusic',e=>{e.value='30';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});
   check('El volumen de música se guarda',await p.evaluate(()=>Hilo.save.get().settings.music)===.3);
   await tap(p,'#panel [data-act=close]');await sleep(300);
+  // shop: confirmation before spending, then a reward window
   const coins0=(await info(p)).coins;
-  await tap(p,'#scr-menu [data-act=shop]');await sleep(300);
+  await tap(p,'#scr-menu [data-act=shop]');await sleep(350);
   await p.screenshot({path:path.join(SHOTS,'shop.png')});
   const needle0=await p.evaluate(()=>Hilo.save.get().boost.needle);
-  await tap(p,'#panel [data-act=buy-needle]');await sleep(200);
+  await tap(p,'#panel [data-act=buy-needle]');await sleep(300);
+  s=await info(p);
+  check('Comprar pide confirmación y todavía no cobra',s.dialog==='confirm'&&s.coins===coins0,`diálogo=${s.dialog}`);
+  await p.screenshot({path:path.join(SHOTS,'shop_confirm.png')});
+  await tap(p,'#panel [data-act=close]');await sleep(250);
+  s=await info(p);
+  check('Cancelar la compra no gasta monedas',s.dialog==='shop'&&s.coins===coins0);
+  await tap(p,'#panel [data-act=buy-needle]');await sleep(250);
+  await tap(p,'#panel [data-act=confirm-buy]');await sleep(350);
   s=await info(p);const needle1=await p.evaluate(()=>Hilo.save.get().boost.needle);
-  check('La tienda cobra 30 monedas y entrega la ayuda',coins0>=30&&s.coins===coins0-30&&needle1===needle0+1,`monedas ${coins0}→${s.coins}, agujas ${needle0}→${needle1}`);
+  await p.screenshot({path:path.join(SHOTS,'shop_bought.png')});
+  check('Confirmar cobra 30 monedas, entrega la ayuda y muestra la recompensa',coins0>=30&&s.coins===coins0-30&&needle1===needle0+1&&s.dialog==='reward',`monedas ${coins0}→${s.coins}, agujas ${needle0}→${needle1}, diálogo=${s.dialog}`);
+  await tap(p,'#panel [data-act=close]');await sleep(250);
+  // daily gift (real, once per day)
+  const c1=(await info(p)).coins;
+  await tap(p,'#panel [data-act=gift]');await sleep(1000);
+  s=await info(p);
+  await p.screenshot({path:path.join(SHOTS,'gift.png')});
+  check('El regalo diario da 25 monedas y muestra la ventana de recompensa',s.coins===c1+25&&s.dialog==='reward',`monedas ${c1}→${s.coins}`);
+  await tap(p,'#panel [data-act=close]');await sleep(250);
+  const giftBtnDisabled=await p.$eval('#panel [data-act=gift]',e=>e.disabled);
+  const again=await p.evaluate(()=>Hilo.save.claimGift(25));
+  check('El regalo no se puede abrir dos veces el mismo día',giftBtnDisabled&&again===false);
+  await tap(p,'#panel [data-act=close]');await sleep(300);
+  // music on/off switch
+  await tap(p,'#scr-menu [data-act=settings]');await sleep(300);
+  await tap(p,'#panel [data-act=toggle-music]');await sleep(150);
+  const musicOff=await p.evaluate(()=>Hilo.save.get().settings.musicOn===false&&document.getElementById('volMusic').disabled);
+  await tap(p,'#panel [data-act=toggle-music]');await sleep(150);
+  const musicOn=await p.evaluate(()=>Hilo.save.get().settings.musicOn===true);
+  check('El interruptor de música apaga y prende la música',musicOff&&musicOn);
   await tap(p,'#panel [data-act=close]');await sleep(300);
   const saved={...(await info(p))};
   check('Sin errores de JavaScript en la sesión 1',p.errors.length===0,p.errors.join(' | '));
@@ -232,13 +301,22 @@ async function backToMapFromGame(p){
   await verifyLevelLoaded(p3,4,'partida v1.0');
   await c3.close();
 
+  // ---------- start-up guard: a broken script shows a message, not a blank screen ----------
+  {const br=await chromium.launch();const pg=await (await br.newContext(VIEW)).newPage();
+    await pg.route('**/js/ui.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'this is not javascript ('}));
+    await pg.goto(URL);await sleep(2200);
+    const shown=await pg.$eval('#bootfail',e=>!e.hidden);
+    await pg.screenshot({path:path.join(SHOTS,'bootfail.png')});
+    check('Si un script falla al arrancar se muestra un aviso en vez de una pantalla vacía',shown);
+    await br.close();}
+
   // ---------- other screen sizes ----------
   for(const [w,h,label] of [[360,640,'telefono_pequeno'],[412,915,'telefono_grande'],[800,1280,'tablet']]){
     const br=await chromium.launch();const pg=await (await br.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true})).newPage();
     await pg.goto(URL);await sleep(400);
     await pg.evaluate(()=>{Hilo.save.get().seenHelp=true;Hilo.save.get().unlocked=4});
     await pg.evaluate(()=>Hilo.ui.playLevel(4));await sleep(1100);
-    const fits=await pg.evaluate(()=>{const d=Hilo.game._debug().lay,b=document.querySelector('.boosts').getBoundingClientRect();
+    const fits=await pg.evaluate(()=>{const d=Hilo.game._debug().lay,b=document.querySelector('.toolbar').getBoundingClientRect();
       return d&&d.px>=0&&d.px+d.pw<=d.W&&d.trayTop+d.trayH<=d.H+1&&b.bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth});
     const paint=await canvasPaint(pg);
     await pg.screenshot({path:path.join(SHOTS,`size_${label}.png`)});

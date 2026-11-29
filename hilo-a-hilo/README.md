@@ -2,6 +2,9 @@
 
 Juego de puzzle: deshaz un bordado de punto de cruz con carretes de colores.
 
+Versión 1.2 · estilo "3D casual": azul noche y morado, coral para la acción principal,
+dorado para recompensas y turquesa para elementos especiales.
+
 ## Estructura
 
 - `app/src/main/assets/index.html`: pantallas (menú, mapa de niveles, partida) y ventanas.
@@ -21,7 +24,7 @@ Juego de puzzle: deshaz un bordado de punto de cruz con carretes de colores.
 node hilo-a-hilo/tests/e2e.js
 ```
 
-Juega los niveles con toques reales en un teléfono simulado, cierra y vuelve a abrir el navegador
+69 comprobaciones. Juega los niveles con toques reales en un teléfono simulado, cierra y vuelve a abrir el navegador
 para comprobar el guardado, y prueba varios tamaños de pantalla. Necesita Playwright con Chromium.
 
 ## APK

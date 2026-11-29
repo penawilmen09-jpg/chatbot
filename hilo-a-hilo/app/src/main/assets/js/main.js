@@ -1,6 +1,6 @@
 /* Hilo a Hilo — start-up and the frame loop. */
 (function(H){
-H.VERSION='1.1';
+H.VERSION='1.2';
 
 H.save.load();
 H.game.init(document.getElementById('cv'),{
@@ -12,6 +12,7 @@ H.game.init(document.getElementById('cv'),{
 H.ui.init();
 document.querySelectorAll('[data-version]').forEach(el=>el.textContent=H.VERSION);
 H.ui.go('menu');
+H.ready=true;   // read by the start-up guard in index.html
 
 // One loop for the game canvas and the confetti. A thrown error is caught
 // here, so the loop keeps running and the player is sent back to the map.

@@ -18,8 +18,9 @@ function ensure(){
 function apply(){
   if(!ctx)return;const s=H.save.get().settings;
   sfxBus.gain.setTargetAtTime(s.sfx,ctx.currentTime,.02);
-  musicBus.gain.setTargetAtTime(s.music*.42,ctx.currentTime,.05);
-  if(s.music>0&&!musicOn&&started)startMusic();
+  musicBus.gain.setTargetAtTime(s.musicOn?s.music*.42:0,ctx.currentTime,.05);
+  if(s.musicOn&&s.music>0&&!musicOn&&started)startMusic();
+  if((!s.musicOn||s.music<=0)&&musicOn)stopMusic();
 }
 function note(freq,dur,type,vol,delay,bus){
   const c=ensure();if(!c||c.state!=='running')return;
@@ -32,7 +33,7 @@ let lastPull=0;
 const SFX={
   tap:()=>note(560,.07,'triangle',.12),
   pick:()=>{note(440,.07,'triangle',.13);note(660,.09,'triangle',.1,.045)},
-  pull:()=>{const n=performance.now();if(n-lastPull<55)return;lastPull=n;note(880+Math.random()*320,.035,'sine',.045)},
+  pull:()=>{const n=performance.now();if(n-lastPull<90)return;lastPull=n;note(880+Math.random()*320,.03,'sine',.03)},
   done:()=>{note(784,.11,'triangle',.14);note(1046,.16,'triangle',.12,.07)},
   error:()=>note(150,.2,'square',.05),
   locked:()=>{note(220,.09,'triangle',.11);note(180,.12,'triangle',.1,.08)},
@@ -41,6 +42,10 @@ const SFX={
   win:()=>[523,659,784,1046,1318].forEach((f,i)=>note(f,.3,'triangle',.13,i*.1)),
   lose:()=>[392,330,262].forEach((f,i)=>note(f,.32,'sine',.13,i*.15)),
   open:()=>note(700,.06,'sine',.08),
+  select:()=>{note(660,.07,'triangle',.12);note(990,.1,'triangle',.09,.05)},
+  purchase:()=>[784,988,1318].forEach((f,i)=>note(f,.14,'triangle',.11,i*.07)),
+  reward:()=>[523,784,1046,1568].forEach((f,i)=>note(f,.22,'triangle',.11,i*.08)),
+  tool:()=>{note(520,.1,'sine',.12);note(1040,.18,'sine',.08,.05)},
 };
 // Music: a soft music-box loop on a pentatonic scale with a slow bass.
 const SCALE=[0,2,4,7,9],ROOT=62;
@@ -61,7 +66,7 @@ function schedule(){
 let started=false;
 function startMusic(){
   const c=ensure();if(!c)return;
-  if(H.save.get().settings.music<=0||musicOn)return;
+  const s=H.save.get().settings;if(!s.musicOn||s.music<=0||musicOn)return;
   musicOn=true;nextAt=c.currentTime+.15;timer=setInterval(schedule,180);
 }
 function stopMusic(){musicOn=false;clearInterval(timer);timer=null}
