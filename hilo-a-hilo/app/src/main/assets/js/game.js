@@ -43,6 +43,11 @@ function ensureLayout(){
   dpr=Math.min(2,window.devicePixelRatio||1);
   var key=W+'x'+Hh+'@'+dpr+'/'+rs.slotCap+'/'+def.n;
   if(key===sizeKey)return true;
+  computeLayout(W,Hh,key);
+  ballCache={};buildStatic();buildStitches();
+  return true;
+}
+function computeLayout(W,Hh,key){
   sizeKey=key;
   cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
   var frame=Math.round(Math.max(10,Math.min(16,W*.032)));
@@ -54,8 +59,6 @@ function ensureLayout(){
   var tw=Math.min(74,(W-32)/tc),th=Math.min(tw*1.02,(area-22)/depth);
   var trayH=Math.min(area,th*(depth+.6)+24),trayTop=areaTop+Math.max(0,(area-trayH)*.35);
   lay={W:W,H:Hh,cs:cs,px:px,py:py,pw:pw,ph:ph,frame:frame,slotY:slotY,ss:ss,trayTop:trayTop,trayH:trayH,tw:tw,th:th,tx:(W-tw*tc)/2,depth:depth};
-  ballCache={};buildStatic();buildStitches();
-  return true;
 }
 function slotPos(i){var n=rs.slotCap,gap=6,w=n*lay.ss+(n-1)*gap,x0=(lay.W-w)/2;return {x:x0+i*(lay.ss+gap)+lay.ss/2,y:lay.slotY+lay.ss/2}}
 function trayPos(c,j){return {x:lay.tx+c*lay.tw+lay.tw/2,y:lay.trayTop+12+j*lay.th+lay.th/2}}
@@ -131,14 +134,13 @@ function drawButton(x,cs){
   x.fillStyle='#6b4a2a';[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(o){x.beginPath();x.arc(c+o[0]*r*.24,c+o[1]*r*.24,Math.max(1,r*.11),0,7);x.fill()});
   x.strokeStyle='#5b37a8';x.lineWidth=Math.max(1,cs*.07);x.beginPath();x.moveTo(c-r*.24,c-r*.24);x.lineTo(c+r*.24,c+r*.24);x.moveTo(c+r*.24,c-r*.24);x.lineTo(c-r*.24,c+r*.24);x.stroke();
 }
-function buildStitches(){
-  stitchSpr={};var cs=lay.cs;
-  Object.keys(PAL).forEach(function(k){
-    var a=makeCanvas(cs,cs+2);drawStitch(a[1],cs,PAL[k],false);stitchSpr[k]=a[0];
-    var b=makeCanvas(cs,cs+2);drawStitch(b[1],cs,PAL[k],true);stitchSpr[k+'!']=b[0];
-  });
-  var bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0];
+function levelColors(){var seen={},out=[];for(var i=0;i<rs.cells.length;i++){var v=rs.cells[i];if(v&&v!=='#'&&!seen[v]){seen[v]=1;out.push(v)}}return out}
+function buildStitchColor(k){
+  var cs=lay.cs,a=makeCanvas(cs,cs+2);drawStitch(a[1],cs,PAL[k],false);stitchSpr[k]=a[0];
+  var b=makeCanvas(cs,cs+2);drawStitch(b[1],cs,PAL[k],true);stitchSpr[k+'!']=b[0];
 }
+function buildButtonSprite(){var cs=lay.cs,bt=makeCanvas(cs,cs+2);drawButton(bt[1],cs);stitchSpr['#']=bt[0]}
+function buildStitches(){stitchSpr={};levelColors().forEach(buildStitchColor);buildButtonSprite()}
 // Ball of yarn: shaded sphere wrapped with strands in three directions, loose end.
 function ballSprite(color,hidden,s){
   var key=color+(hidden?'?':'')+'@'+Math.round(s);
@@ -361,13 +363,40 @@ function frame(dt){
   draw();
 }
 
+// Level loading in steps, so the loading screen can show real progress and the
+// screen never freezes for long. Each step is real work; weights are its relative cost.
+function prepareSteps(n){
+  var steps=[];
+  steps.push({label:'Abriendo el bordado',weight:2,run:function(){start(n)}});
+  steps.push({label:'Midiendo el bastidor',weight:1,run:function(){
+    var W=cv.clientWidth,Hh=cv.clientHeight;
+    if(W<40||Hh<80)throw new Error('La pantalla de juego no tiene tamaño');
+    dpr=Math.min(2,window.devicePixelRatio||1);
+    computeLayout(W,Hh,W+'x'+Hh+'@'+dpr+'/'+rs.slotCap+'/'+def.n);ballCache={};stitchSpr={};
+  }});
+  steps.push({label:'Montando el bastidor',weight:4,run:buildStatic});
+  steps.push({label:'Cosiendo las puntadas',weight:1,run:buildButtonSprite});
+  var cols=null;
+  steps.push({label:'Cosiendo las puntadas',weight:0,run:function(){cols=levelColors()}});
+  // one step per thread colour (the count is only known after start, so steps are added lazily)
+  for(var i=0;i<8;i++)(function(i){steps.push({label:'Cosiendo las puntadas',weight:1.2,run:function(){if(cols[i])buildStitchColor(cols[i]);if(i===7)for(var j=8;j<cols.length;j++)buildStitchColor(cols[j])}})})(i);
+  steps.push({label:'Enrollando los ovillos',weight:4,run:function(){
+    var seen={},bs=ballSize(),ss=lay.ss*.92;
+    rs.tray.forEach(function(col){col.forEach(function(s){
+      if(!seen[s.color]){seen[s.color]=1;ballSprite(s.color,false,bs);ballSprite(s.color,false,ss)}
+      if(s.hidden&&!seen['?'+s.color]){seen['?'+s.color]=1;ballSprite(s.color,true,bs)}
+    })});
+  }});
+  steps.push({label:'¡Listo!',weight:1,run:function(){draw()}});
+  return steps;
+}
 // Draws one ball of yarn on any canvas (menu emblem).
 function paintBall(canvas,color){
   dpr=Math.min(2,window.devicePixelRatio||1);var size=canvas.width/dpr*.95,sp=ballSprite(color,false,size),c=canvas.getContext('2d');
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
   c.drawImage(sp.c,(canvas.width-sp.c.width)/2,(canvas.height-sp.c.height)/2+canvas.height*.04);
 }
-H.game={init:init,paintBall:paintBall,start:start,stop:stop,pause:pause,resume:resume,frame:frame,boost:boost,continueWithSlot:continueWithSlot,continueWithUndo:continueWithUndo,
+H.game={init:init,paintBall:paintBall,prepareSteps:prepareSteps,start:start,stop:stop,pause:pause,resume:resume,frame:frame,boost:boost,continueWithSlot:continueWithSlot,continueWithUndo:continueWithUndo,
   state:function(){return state},
   level:function(){return def},
   progress:function(){return rs?1-(rs.left+rs.buttons)/(rs.total+rs.totalButtons):0},

@@ -6,17 +6,61 @@
 <meta name="theme-color" content="#24204F">
 <title>Hilo a Hilo</title>
 <link rel="stylesheet" href="css/main.css">
-<script>
-/* Start-up guard: if a script fails to load or run (for example on a very old
-   Android WebView), show a real message instead of an empty screen. */
-window.__bootErrors=[];
-window.addEventListener('error',function(e){window.__bootErrors.push((e.message||'error')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
-window.addEventListener('load',function(){setTimeout(function(){
-  if(window.Hilo&&window.Hilo.ready)return;
-  var b=document.getElementById('bootfail');if(!b)return;
-  b.hidden=false;document.getElementById('bootErr').textContent=window.__bootErrors.join(' | ')||'Sin detalles';
-},1500)});
-</script>
+<style>
+/* Loading screen — inline so it paints on the very first frame. */
+#loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;
+  padding:calc(env(safe-area-inset-top,0px) + 6vh) 24px calc(env(safe-area-inset-bottom,0px) + 7vh);color:#fff;font-family:Nunito,system-ui,sans-serif;
+  background:radial-gradient(80% 50% at 50% 30%,rgba(128,84,217,.85),transparent 70%),radial-gradient(70% 40% at 90% 100%,rgba(255,112,77,.22),transparent 70%),
+    radial-gradient(60% 40% at 0% 85%,rgba(55,201,232,.18),transparent 70%),linear-gradient(180deg,#2C2565,#24204F 50%,#17143A);
+  transition:opacity .55s ease,visibility 0s linear .55s}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+#loader[hidden]{display:none}
+.ld-stage{position:relative;flex:1;width:min(420px,100%);display:grid;place-items:center}
+.ld-threads{position:absolute;left:50%;top:50%;width:min(420px,110vw);height:min(420px,110vw);transform:translate(-50%,-50%);overflow:visible}
+.ld-threads path{fill:none;stroke-linecap:round;stroke-width:4;stroke-dasharray:14 9;animation:ldSew 3.2s linear infinite}
+.ld-threads path:nth-child(2){animation-duration:4.4s;animation-direction:reverse}
+.ld-threads path:nth-child(3){animation-duration:5.6s}
+.ld-twist path{stroke:#fff;stroke-opacity:.55;stroke-width:1.4;stroke-dasharray:3 20;animation-duration:3.2s}
+.ld-twist path:nth-child(2){animation-duration:4.4s;animation-direction:reverse}
+.ld-twist path:nth-child(3){animation-duration:5.6s;animation-direction:normal}
+@keyframes ldSew{to{stroke-dashoffset:-230}}
+.ld-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(169,131,255,.55),transparent 65%);animation:ldBreathe 3s ease-in-out infinite}
+@keyframes ldBreathe{50%{transform:scale(1.12);opacity:.75}}
+.ld-logo{position:relative;margin:0;display:flex;align-items:baseline;gap:.2em;font:700 clamp(48px,15vw,74px)/1 Fredoka,"Trebuchet MS",sans-serif;opacity:0}
+.fonts-ready .ld-logo,.ld-logo.fallback{animation:ldPop .7s cubic-bezier(.34,1.56,.64,1) forwards}
+.ld-logo{animation:ldPop .7s 1.4s cubic-bezier(.34,1.56,.64,1) forwards}
+.ld-logo span{display:inline-block;text-shadow:0 1px 0 #e8e0ff,0 2px 0 #cbbcf5,0 3px 0 #a98ff0,0 4px 0 #8a6be0,0 5px 0 #6c4bc8,0 6px 0 #5B37A8,0 14px 22px rgba(8,4,30,.6)}
+.ld-logo .a{font-size:.55em;color:#FFD34E;text-shadow:0 2px 0 #C9971E,0 4px 0 #9c7012,0 8px 12px rgba(8,4,30,.5)}
+.ld-logo .l3{color:#FF9474;text-shadow:0 1px 0 #ffb39f,0 2px 0 #ff8a69,0 3px 0 #f36a46,0 4px 0 #e0532f,0 5px 0 #c84424,0 6px 0 #a8361c,0 14px 22px rgba(8,4,30,.6)}
+@keyframes ldPop{from{opacity:0;transform:scale(.7) translateY(14px)}to{opacity:1;transform:none}}
+.ld-ball{position:absolute;filter:drop-shadow(0 10px 10px rgba(8,4,30,.5));animation:ldBob 2.6s ease-in-out infinite}
+.ld-ball.b1{width:70px;height:82px;left:6%;top:16%}
+.ld-ball.b2{width:54px;height:64px;right:8%;top:12%;animation-delay:-.7s}
+.ld-ball.b3{width:62px;height:72px;right:4%;bottom:18%;animation-delay:-1.3s}
+.ld-ball.b4{width:46px;height:54px;left:10%;bottom:14%;animation-delay:-1.9s}
+.ld-ball.b5{width:38px;height:44px;left:46%;top:2%;animation-delay:-.4s;opacity:.9}
+@keyframes ldBob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+.ld-p{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFF0B3;box-shadow:0 0 8px #FFD34E;opacity:0;animation:ldTwinkle 2.8s ease-in-out infinite}
+.ld-p:nth-child(odd){background:#8BE6F7;box-shadow:0 0 8px #37C9E8}
+@keyframes ldTwinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1)}}
+.ld-foot{width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
+.ld-track{position:relative;height:18px;border-radius:99px;background:rgba(14,11,42,.75);box-shadow:inset 0 3px 6px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.1);overflow:hidden}
+.ld-track i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;transition:width .25s ease-out;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),linear-gradient(90deg,#FF704D,#FFD34E);box-shadow:0 0 14px rgba(255,180,80,.6)}
+.ld-track i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);animation:ldStripes .8s linear infinite}
+@keyframes ldStripes{to{background-position:22.6px 0}}
+.ld-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700;font-size:15px;color:rgba(255,255,255,.78)}
+.ld-row b{font:700 20px Fredoka,sans-serif;color:#FFF0B3;font-variant-numeric:tabular-nums}
+.ld-error{display:none;width:min(340px,100%);text-align:center;background:#F6F3FF;color:#24204F;border-radius:26px;padding:22px;box-shadow:0 8px 0 #C5BCEA,0 24px 40px rgba(8,4,30,.5)}
+.ld-error h2{margin:0 0 8px;font:700 24px Fredoka,sans-serif}
+.ld-error p{margin:0 0 12px;font-weight:600;color:#5E5A86;line-height:1.4}
+.ld-error .detail{font:600 11px monospace;opacity:.7;word-break:break-word}
+.ld-error button{display:block;width:100%;margin-top:10px;border:none;border-radius:16px;padding:14px;font:700 19px Fredoka,sans-serif;color:#fff;background:linear-gradient(180deg,#FF9474,#FF704D);box-shadow:0 5px 0 #D44A2A}
+.ld-error button.alt{background:#E6E0FA;color:#24204F;box-shadow:0 5px 0 #C5BCEA}
+#loader.failed .ld-foot{display:none}
+#loader.failed .ld-error{display:block}
+@media (prefers-reduced-motion:reduce){#loader *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,6 +83,43 @@ window.addEventListener('load',function(){setTimeout(function(){
     </symbol>
   </defs>
 </svg>
+
+<div id="loader" aria-live="polite">
+  <div class="ld-stage" aria-hidden="true">
+    <span class="ld-glow"></span>
+    <svg class="ld-threads" viewBox="0 0 400 400">
+      <path d="M40 200C40 90 360 90 360 200S40 310 40 200" stroke="#FF704D"/>
+      <path d="M70 140C150 60 330 150 300 240S80 300 70 140" stroke="#37C9E8" opacity=".85"/>
+      <path d="M330 130C260 50 60 160 110 250S340 280 330 130" stroke="#FFD34E" opacity=".8"/>
+      <g class="ld-twist">
+        <path d="M40 200C40 90 360 90 360 200S40 310 40 200"/>
+        <path d="M70 140C150 60 330 150 300 240S80 300 70 140"/>
+        <path d="M330 130C260 50 60 160 110 250S340 280 330 130"/>
+      </g>
+    </svg>
+    <svg class="ld-ball b1" style="color:#FF704D"><use href="#spool"/></svg>
+    <svg class="ld-ball b2" style="color:#37C9E8"><use href="#spool"/></svg>
+    <svg class="ld-ball b3" style="color:#FFD34E"><use href="#spool"/></svg>
+    <svg class="ld-ball b4" style="color:#A983FF"><use href="#spool"/></svg>
+    <svg class="ld-ball b5" style="color:#f28cb1"><use href="#spool"/></svg>
+    <i class="ld-p" style="left:22%;top:34%"></i><i class="ld-p" style="left:78%;top:30%;animation-delay:-.6s"></i>
+    <i class="ld-p" style="left:30%;top:70%;animation-delay:-1.2s"></i><i class="ld-p" style="left:70%;top:66%;animation-delay:-1.8s"></i>
+    <i class="ld-p" style="left:52%;top:22%;animation-delay:-2.2s"></i><i class="ld-p" style="left:14%;top:52%;animation-delay:-.9s"></i>
+    <h1 class="ld-logo"><span>Hilo</span><span class="a">a</span><span class="l3">Hilo</span></h1>
+  </div>
+  <div class="ld-foot">
+    <div class="ld-track" id="ldTrack" role="progressbar" aria-label="Cargando Hilo a Hilo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldBar"></i></div>
+    <div class="ld-row"><span id="ldMsg">Preparando tus hilos…</span><b id="ldPct">0 %</b></div>
+  </div>
+  <div class="ld-error" role="alert">
+    <h2>No se pudo cargar el juego</h2>
+    <p id="ldErrText">Ocurrió un error al cargar.</p>
+    <p class="detail" id="ldErrDetail"></p>
+    <p>Tu progreso está a salvo.</p>
+    <button id="ldRetry" type="button">Reintentar</button>
+    <button id="ldExit" class="alt" type="button">Salir</button>
+  </div>
+</div>
 
 <div id="app">
   <div class="sky" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
@@ -144,26 +225,25 @@ window.addEventListener('load',function(){setTimeout(function(){
     <div class="panel" id="panel" role="dialog" aria-modal="true"></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="curtain" id="curtain" aria-hidden="true"></div>
-
-  <div class="bootfail" id="bootfail" hidden>
-    <h2>No se pudo iniciar el juego</h2>
-    <p>Actualiza <b>Android System WebView</b> y <b>Chrome</b> desde Google Play y vuelve a abrir Hilo a Hilo.</p>
-    <p class="err" id="bootErr"></p>
+  <div class="curtain" id="curtain" role="progressbar" aria-label="Preparando el nivel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="cl-card">
+      <svg class="cl-ball" viewBox="0 0 60 70" style="color:#FF704D" aria-hidden="true"><use href="#spool"/></svg>
+      <b id="clTitle">Nivel</b><small id="clName"></small>
+      <div class="cl-load"><div class="cl-track"><i id="clBar"></i></div><div class="cl-row"><span id="clMsg">Abriendo el bordado</span><b id="clPct">0 %</b></div></div>
+      <div class="cl-err" role="alert"><p id="clErrText">No se pudo preparar el nivel.</p>
+        <button class="btn btn-coral" data-act="load-retry">Reintentar</button><button class="btn btn-soft" data-act="load-back">Volver al mapa</button></div>
+    </div>
   </div>
+
+  
 </div>
 
-<script src="js/worlds.js"></script>
-<script src="js/rules.js"></script>
-<script src="js/levels.js"></script>
-<script src="js/data.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/economy.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/game.js"></script>
-<script src="js/billing.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/boot.js"></script>
+<script>
+/* If boot.js itself cannot load, say so instead of leaving the loading screen still. */
+setTimeout(function(){if(!window.__boot){var l=document.getElementById('loader');l.classList.add('failed');
+  document.getElementById('ldErrText').textContent='Falta el archivo de arranque del juego (js/boot.js).';
+  document.getElementById('ldRetry').onclick=function(){location.reload()};document.getElementById('ldExit').hidden=true}},3000);
+</script>
 </body>
 </html>

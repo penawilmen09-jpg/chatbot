@@ -38,7 +38,10 @@ public class MainActivity extends Activity {
     /** Exposed to JavaScript as window.HiloNative. */
     public static class SaveBridge {
         private final SharedPreferences prefs;
-        SaveBridge(Context ctx) { prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+        private final Activity activity;
+        SaveBridge(Activity a) { activity = a; prefs = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+        /** "Salir" button on the loading-error screen. */
+        @JavascriptInterface public void exit() { activity.runOnUiThread(activity::finish); }
         @JavascriptInterface public String load() {
             String v = prefs.getString(KEY_SAVE, "");
             return v.isEmpty() ? prefs.getString("save_v2", "") : v;   // saves from version 1.x

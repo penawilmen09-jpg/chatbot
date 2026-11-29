@@ -51,6 +51,26 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .curtain{position:absolute;inset:0;z-index:40;opacity:0;pointer-events:none;transition:opacity .22s ease;
   background:radial-gradient(circle at 50% 40%,var(--night-2),var(--night-ink))}
 .curtain.on{opacity:1;pointer-events:auto}
+/* level loading card (only shown when preparing a level takes long enough to notice) */
+.curtain{display:grid;place-items:center}
+.cl-card{width:min(300px,82%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 22px 20px;border-radius:26px;text-align:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 40px rgba(8,4,30,.5);
+  opacity:0;transform:scale(.92);transition:opacity .25s,transform .35s var(--spring)}
+.curtain.show-card .cl-card{opacity:1;transform:none}
+.cl-ball{width:64px;height:74px;filter:drop-shadow(0 8px 10px rgba(8,4,30,.5));animation:wobble 1.6s ease-in-out infinite}
+.cl-card b{font:700 24px var(--display);text-shadow:0 3px 0 var(--night-ink)}
+.cl-card small{font:700 14px var(--body);color:var(--white-dim);margin-top:-4px}
+.cl-load{width:100%;margin-top:8px}
+.cl-track{height:12px;border-radius:99px;background:rgba(14,11,42,.75);overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
+.cl-track i{display:block;height:100%;width:0;border-radius:99px;transition:width .2s ease-out;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--coral),var(--gold))}
+.cl-row{display:flex;justify-content:space-between;margin-top:6px;font:700 13px var(--body);color:var(--white-dim)}
+.cl-row b{font:700 14px var(--display);color:var(--gold-hi)}
+.cl-err{display:none;width:100%}
+.cl-err p{margin:8px 0 12px;font-weight:600;color:var(--white-dim);line-height:1.4}
+.cl-err .btn{margin-top:10px;font-size:18px;padding:12px}
+.curtain.failed .cl-load{display:none}
+.curtain.failed .cl-err{display:block}
+.curtain.failed .cl-ball{animation:none;filter:grayscale(.6) drop-shadow(0 8px 10px rgba(8,4,30,.5))}
 
 /* ---------- shared ---------- */
 .ic{width:24px;height:24px;display:block}

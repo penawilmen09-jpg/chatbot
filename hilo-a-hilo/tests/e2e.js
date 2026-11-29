@@ -17,11 +17,13 @@ const VIEW={viewport:{width:393,height:851},deviceScaleFactor:2,isMobile:true,ha
 let pass=0,fail=0;const results=[];
 function check(name,ok,detail){results.push({name,ok,detail});ok?pass++:fail++;console.log(`${ok?'PASS':'FAIL'}  ${name}${detail?'  ('+detail+')':''}`)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Opens the game and waits until the loading screen has really finished.
+async function boot(pg){await pg.goto(URL);await pg.waitForFunction(()=>window.__bootDone===true,null,{timeout:30000});await sleep(150)}
 async function open(profile){
   const ctx=await chromium.launchPersistentContext(profile||PROFILE,VIEW);
   const p=ctx.pages()[0]||await ctx.newPage();
   p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
-  await p.goto(URL);await sleep(700);
+  await boot(p);
   if(process.env.HILO_TRACE){p.on('console',m=>{if(m.text().startsWith('LOG'))console.log(m.text())});
     await p.evaluate(()=>{const H=Hilo;const wrap=(o,k,label)=>{const f=o[k];o[k]=function(){console.log('LOG '+label+' '+JSON.stringify([].slice.call(arguments)).slice(0,60)+' | '+(new Error().stack.split('\n').slice(2,6).map(s=>s.trim().replace(/file:.*\//,'')).join(' < ')));return f.apply(this,arguments)}};
       wrap(H.game,'pause','game.pause');wrap(H.game,'start','game.start');wrap(H.save,'complete','save.complete');wrap(H.ui,'onWin','ui.onWin');wrap(H.ui,'go','ui.go');})}
@@ -240,7 +242,7 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
 
   // ================= all 300 levels load on screen =================
   {const br=await chromium.launch();const pg=await (await br.newContext(VIEW)).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
-    await pg.goto(URL);await sleep(500);
+    await boot(pg);
     const res=await pg.evaluate(async()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;['hidden','knot','button','lock'].forEach(k=>s.seenIntro[k]=true);
       const bad=[];
       for(let n=1;n<=300;n++){Hilo.game.start(n);Hilo.ui.go('game');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -252,8 +254,8 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
 
   // ================= saves from older versions =================
   {const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hilo-mig-'));let c=await chromium.launchPersistentContext(dir,VIEW),pg=c.pages()[0]||await c.newPage();
-    await pg.goto(URL);await pg.evaluate(()=>{localStorage.clear();localStorage.setItem('hilo.save.v2',JSON.stringify({unlocked:4,best:{1:3,2:2,3:1},coins:120,boost:{slot:1,needle:0,shuffle:3},settings:{music:.2,sfx:.5,musicOn:true,vibrate:false},seenHelp:true,giftDay:''}))});
-    await c.close();c=await chromium.launchPersistentContext(dir,VIEW);pg=c.pages()[0]||await c.newPage();await pg.goto(URL);await sleep(500);
+    await boot(pg);await pg.evaluate(()=>{localStorage.clear();localStorage.setItem('hilo.save.v2',JSON.stringify({unlocked:4,best:{1:3,2:2,3:1},coins:120,boost:{slot:1,needle:0,shuffle:3},settings:{music:.2,sfx:.5,musicOn:true,vibrate:false},seenHelp:true,giftDay:''}))});
+    await c.close();c=await chromium.launchPersistentContext(dir,VIEW);pg=c.pages()[0]||await c.newPage();await boot(pg);
     const m=await pg.evaluate(()=>{const s=Hilo.save.get();return {u:s.unlocked,c:s.coins,b:s.best,paid:Object.keys(s.paid).length,undo:s.boost.undo,vib:s.settings.vibrate}});
     check('Una partida de la versión 1.2 (nivel 4) se conserva al actualizar',m.u===4&&m.c===120&&m.b[3]===1&&m.paid===3&&m.undo===2&&m.vib===false,JSON.stringify(m));
     await tap(pg,'#scr-menu [data-act=map]');await sleep(700);
@@ -265,7 +267,7 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
     await pg.addInitScript(()=>{window.__calls=[];window.HiloBilling={connect(){setTimeout(()=>Hilo.billing.onEvent({type:'ready'}),10)},
       queryProducts(j){__calls.push(['query',j]);setTimeout(()=>Hilo.billing.onEvent({type:'products',list:JSON.parse(j).map(p=>({id:p.id,price:'PRUEBA'}))}),10)},
       restore(){__calls.push(['restore'])},restoreManual(){__calls.push(['restoreManual'])},buy(id){__calls.push(['buy',id])},finish(t,id,c){__calls.push(['finish',t,id,c])}}});
-    await pg.goto(URL);await sleep(600);
+    await boot(pg);
     const out=await pg.evaluate(()=>{const s=Hilo.save.get(),c0=s.coins,b0=s.boost.slot;
       Hilo.billing.onEvent({type:'purchase',productId:'hilo_pack_principiante',token:'tok-1',verified:true});
       const c1=s.coins;
@@ -288,16 +290,83 @@ async function winAndClose(p,to='tomap'){const r=await playToEnd(p);if(r==='win'
     check('Compras: el botón de compra abre el pago de Google Play con el producto correcto',await pg.evaluate(()=>__calls.some(c=>c[0]==='buy'&&c[1]==='hilo_pack_supremo')));
     await br.close();}
 
-  // ================= start-up guard =================
-  {const br=await chromium.launch();const pg=await (await br.newContext(VIEW)).newPage();
-    await pg.route('**/js/ui.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'this is not javascript ('}));
-    await pg.goto(URL);await sleep(2200);
-    check('Si un script falla al arrancar se muestra un aviso, no una pantalla vacía',await pg.$eval('#bootfail',e=>!e.hidden));await br.close();}
+  // ================= loading screen =================
+  {const br=await chromium.launch();const ctx=await br.newContext(VIEW);const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+    // record every state of the screen on every frame from the first moment, on a 10x slower CPU
+    const cdp=await ctx.newCDPSession(pg);await cdp.send('Emulation.setCPUThrottlingRate',{rate:10});
+    await pg.addInitScript(()=>{window.__pcts=[];window.__blank=0;window.__frames=0;
+      const tick=()=>{const l=document.getElementById('loader');if(l){window.__frames++;
+        const pct=document.getElementById('ldPct');if(pct)__pcts.push(parseInt(pct.textContent));
+        const loaderShown=!l.hidden&&!l.classList.contains('done');
+        const screenShown=!!document.querySelector('.screen.active');
+        if(!loaderShown&&!screenShown)__blank++}
+        if(!window.__bootDone||window.__frames<400)requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+    await pg.goto(URL,{waitUntil:'commit'});
+    const firstPaint=await pg.waitForSelector('#loader .ld-track',{state:'visible',timeout:5000}).then(()=>true,()=>false);
+    await pg.waitForFunction(()=>window.__bootDone===true,null,{timeout:60000});
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await sleep(900);
+    const st=await pg.evaluate(()=>({pcts:__pcts,blank:__blank,screen:Hilo.ui.screen(),hidden:document.getElementById('loader').hidden,msg:document.getElementById('ldMsg').textContent}));
+    const vals=[...new Set(st.pcts)];
+    check('Pantalla de carga: aparece desde el primer momento, antes de cargar el código',firstPaint);
+    check('Pantalla de carga: el porcentaje avanza por pasos reales, nunca retrocede y termina en 100 %',vals.length>=8&&st.pcts.every((v,i)=>i===0||v>=st.pcts[i-1])&&st.pcts[st.pcts.length-1]===100,vals.join(' '));
+    check('Pantalla de carga: al terminar muestra el menú y se oculta',st.screen==='menu'&&st.hidden&&st.msg==='¡Listo!');
+    check('Pantalla de carga: ningún cuadro queda vacío (sin carga ni pantalla)',st.blank===0,'cuadros vacíos: '+st.blank);
+    // declared sizes of each file match the real files (so the % follows real work)
+    const decl=await pg.evaluate(()=>window.__boot.scripts.map(x=>[x[0],x[1]]));
+    const off=decl.filter(([f,kb])=>{const real=fs.statSync(path.resolve(__dirname,'../app/src/main/assets',f)).size/1024;return Math.abs(real-kb)>Math.max(3,real*.25)});
+    check('Pantalla de carga: el peso de cada archivo coincide con su tamaño real',off.length===0,off.map(x=>x[0]).join(', '));
+    const tw=await pg.evaluate(()=>Hilo.bootTasks.reduce((a,t)=>a+t.weight,0));
+    check('Pantalla de carga: los pasos de inicio suman el peso que usa la barra',tw===34,'suma '+tw);
+    check('Pantalla de carga: sin errores',errs.length===0,errs.join(' | '));
+
+    // level loading on a slow phone: progress card appears and the level starts
+    await pg.evaluate(()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;s.seenIntro={hidden:1,knot:1,button:1,lock:1}});
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:12});
+    const lv=await pg.evaluate(()=>new Promise(res=>{const c=document.getElementById('curtain'),seen=[];let card=false,blank=0;
+      Hilo.ui.playLevel(300);
+      (function f(){card=card||c.classList.contains('show-card');seen.push(document.getElementById('clPct').textContent);
+        if(!c.classList.contains('on')&&!document.querySelector('.screen.active'))blank++;
+        if(Hilo.ui.screen()==='game'&&!Hilo.ui.loading())res({card,blank,seen:[...new Set(seen)],state:Hilo.game.state()});else requestAnimationFrame(f)})()}));
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await sleep(500);
+    await pg.screenshot({path:path.join(SHOTS,'level_loaded.png')});
+    check('Carga de nivel (teléfono lento): muestra el avance y abre el nivel',lv.card&&lv.seen.length>=3&&lv.state==='play'&&lv.blank===0,lv.seen.join(' '));
+    // fast phone: no loading card, no fixed wait
+    const fast=await pg.evaluate(()=>new Promise(res=>{Hilo.ui.go('menu');const t0=performance.now(),c=document.getElementById('curtain');let card=false;Hilo.ui.playLevel(2);
+      (function f(){card=card||c.classList.contains('show-card');if(Hilo.ui.screen()==='game'&&!Hilo.ui.loading())res({ms:performance.now()-t0,card});else requestAnimationFrame(f)})()}));
+    check('Carga de nivel (teléfono normal): sin tarjeta de carga y sin espera fija',!fast.card&&fast.ms<150,Math.round(fast.ms)+' ms');
+    // a level that cannot be prepared: message with Retry and Back to map
+    await pg.evaluate(()=>{Hilo.ui.go('menu');window.__saved=Hilo.LEVELS[4].rows;Hilo.LEVELS[4].rows=['AB','A']});
+    await pg.evaluate(()=>Hilo.ui.playLevel(5));await sleep(500);
+    await pg.screenshot({path:path.join(SHOTS,'level_load_error.png')});
+    const errCard=await pg.evaluate(()=>({failed:document.getElementById('curtain').classList.contains('failed'),text:document.getElementById('clErrText').textContent,loading:Hilo.ui.loading()}));
+    check('Si un nivel no se puede preparar, se explica y se ofrece Reintentar o Volver al mapa',errCard.failed&&/nivel 5/.test(errCard.text)&&errCard.loading&&errCard.loading.failed);
+    await pg.evaluate(()=>{Hilo.LEVELS[4].rows=window.__saved});
+    await tap(pg,'#curtain [data-act=load-retry]');await sleep(700);
+    check('   Reintentar vuelve a cargar el nivel y esta vez entra',await pg.evaluate(()=>Hilo.ui.screen()==='game'&&Hilo.game.level().n===5&&!Hilo.ui.loading()));
+    await pg.evaluate(()=>{Hilo.ui.go('menu');Hilo.LEVELS[4].rows=['AB','A'];Hilo.ui.playLevel(5)});await sleep(500);
+    await tap(pg,'#curtain [data-act=load-back]');await sleep(700);
+    check('   Volver al mapa sale de la carga sin dejar nada encima',await pg.evaluate(()=>Hilo.ui.screen()==='map'&&!Hilo.ui.loading()&&!document.getElementById('curtain').classList.contains('on')));
+    await pg.evaluate(()=>{Hilo.LEVELS[4].rows=window.__saved});
+    await br.close();}
+
+  // ================= start-up error: message, retry, progress kept =================
+  {const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hilo-boot-'));let c=await chromium.launchPersistentContext(dir,VIEW),pg=c.pages()[0]||await c.newPage();
+    await boot(pg);await pg.evaluate(()=>{const s=Hilo.save.get();s.coins=777;s.unlocked=9;Hilo.save.write()});
+    await pg.route('**/js/economy.js',r=>r.abort());
+    await pg.reload({waitUntil:'commit'});await sleep(1500);
+    await pg.screenshot({path:path.join(SHOTS,'boot_error.png')});
+    const e1=await pg.evaluate(()=>({failed:document.getElementById('loader').classList.contains('failed'),text:document.getElementById('ldErrText').textContent}));
+    check('Si falta un archivo al arrancar, la pantalla de carga lo dice y ofrece Reintentar',e1.failed&&/economy\.js/.test(e1.text),e1.text);
+    await pg.unroute('**/js/economy.js');
+    await pg.click('#ldRetry');await pg.waitForFunction(()=>window.__bootDone===true,null,{timeout:30000});
+    const after=await pg.evaluate(()=>({screen:Hilo.ui.screen(),coins:Hilo.save.get().coins,unlocked:Hilo.save.get().unlocked}));
+    check('   Reintentar arranca el juego y el progreso sigue intacto',after.screen==='menu'&&after.coins===777&&after.unlocked===9,JSON.stringify(after));
+    await c.close();}
 
   // ================= screen sizes =================
   for(const [w,h,label] of [[360,640,'telefono_pequeno'],[412,915,'telefono_grande'],[800,1280,'tablet']]){
     const br=await chromium.launch();const pg=await (await br.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true})).newPage();
-    await pg.goto(URL);await sleep(400);
+    await boot(pg);
     await pg.evaluate(()=>{const s=Hilo.save.get();s.seenHelp=true;s.unlocked=300;s.seenIntro={knot:1,button:1,lock:1,hidden:1}});
     await pg.evaluate(()=>Hilo.ui.playLevel(300));await sleep(1200);
     const fits=await pg.evaluate(()=>{const d=Hilo.game._debug().lay,b=document.querySelector('.toolbar').getBoundingClientRect();

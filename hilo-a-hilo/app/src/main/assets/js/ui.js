@@ -24,29 +24,70 @@ function go(name,opts){
   refresh();
 }
 function applyWorldTheme(w){var W=H.WORLDS[w-1];var app=$('#app');app.style.setProperty('--world-top',W.top);app.style.setProperty('--world-glow',W.glow);app.style.setProperty('--world-accent',W.accent)}
+// Screen-to-screen cover. Starts the work right away (no fixed wait) and
+// lifts on the next frame, so there is never a black or empty frame between screens.
 function curtain(fn){
   var c=$('#curtain');c.classList.add('on');
-  setTimeout(function(){try{fn()}finally{requestAnimationFrame(function(){c.classList.remove('on')})}},200);
+  requestAnimationFrame(function(){try{fn()}finally{requestAnimationFrame(function(){c.classList.remove('on')})}});
 }
 // The only way into a level. Returns false (and says why) if it can't start.
 function playLevel(n){
   n=Number(n);
   if(!H.save.isUnlocked(n)){toast(n>300?'Completaste los 300 niveles':'Completa el nivel '+(n-1)+' para desbloquear el nivel '+n);H.audio.sfx('locked');return false}
   closeAll();
-  curtain(function(){
-    try{
-      var L=H.game.start(n);
-      go('game');
-      $('#gLevel').textContent='Nivel '+n;$('#gName').textContent=L.name;
-      refresh();
-      if(!S().seenHelp){S().seenHelp=true;H.save.write();H.game.pause();open('help',{resumeGame:true})}
-      else if(L.intro&&!S().seenIntro[L.intro]){S().seenIntro[L.intro]=true;H.save.write();H.game.pause();open('intro',{key:L.intro,resumeGame:true})}
-    }catch(err){
-      console.error(err);H.game.stop();go('map');
-      toast('No se pudo abrir el nivel. Inténtalo de nuevo.');
-    }
-  });
+  loadLevel(n);
   return true;
+}
+// Level loading. The work is split into steps (game.prepareSteps) and run in
+// slices of at most 12 ms per frame, so the screen keeps animating. The loading
+// card only appears if it takes long enough to be noticed (no fixed waits).
+var LOADER_AFTER=250,loadToken=0,loading=null;
+function loadLevel(n){
+  var token=++loadToken,c=$('#curtain'),t0=performance.now(),steps,total=0,done=0,i=0,shown=false;
+  c.classList.add('on');c.classList.remove('show-card','failed');setLoadProgress(0,'Abriendo el bordado');
+  $('#clTitle').textContent='Nivel '+n;$('#clName').textContent=H.level(n)?H.level(n).name:'';
+  loading={n:n};
+  try{steps=H.game.prepareSteps(n)}catch(err){return loadFailed(n,err)}
+  steps.forEach(function(s){total+=s.weight});
+  function slice(){
+    if(token!==loadToken)return;                 // cancelled (Back) or replaced
+    var t=performance.now();
+    while(i<steps.length&&performance.now()-t<12){
+      try{steps[i].run()}catch(err){return loadFailed(n,err)}
+      done+=steps[i].weight;i++;
+    }
+    var label=i<steps.length?steps[i].label:'¡Listo!';
+    setLoadProgress(total?done/total:1,label);
+    if(!shown&&performance.now()-t0>LOADER_AFTER){shown=true;c.classList.add('show-card')}
+    if(i<steps.length){requestAnimationFrame(slice);return}
+    loading=null;
+    go('game');
+    var L=H.game.level();
+    $('#gLevel').textContent='Nivel '+n;$('#gName').textContent=L.name;
+    refresh();
+    requestAnimationFrame(function(){if(token===loadToken)c.classList.remove('on','show-card')});
+    if(!S().seenHelp){S().seenHelp=true;H.save.write();H.game.pause();open('help',{resumeGame:true})}
+    else if(L.intro&&!S().seenIntro[L.intro]){S().seenIntro[L.intro]=true;H.save.write();H.game.pause();open('intro',{key:L.intro,resumeGame:true})}
+  }
+  requestAnimationFrame(slice);
+}
+function setLoadProgress(f,label){
+  var pct=Math.round(f*100);
+  $('#clBar').style.width=pct+'%';$('#clPct').textContent=pct+' %';$('#clMsg').textContent=label;
+  $('#curtain').setAttribute('aria-valuenow',pct);
+}
+function loadFailed(n,err){
+  console.error('No se pudo preparar el nivel',n,err);
+  loading={n:n,failed:true};
+  try{H.game.stop()}catch(e){}
+  var c=$('#curtain');c.classList.add('on','show-card','failed');
+  $('#clErrText').textContent='No se pudo preparar el nivel '+n+'. Tu progreso está a salvo.';
+  H.audio.sfx('error');
+}
+function cancelLoading(toMap){
+  loadToken++;var was=loading;loading=null;
+  var c=$('#curtain');c.classList.remove('on','show-card','failed');
+  if(toMap){go('map',{focus:was&&was.n})}
 }
 
 // ---------- shared refresh ----------
@@ -434,6 +475,8 @@ var act={
     open('reward',{title:'¡Cofre abierto!',icon:'chest',color:'gold',text:'Todo esto ya está en tu cuenta.',items:items,then:more.length?'next-chest':(afterWin?'after-win':'close')})},
   'next-chest':function(){stack.pop();var ch=E().pendingChests();if(ch.length)open('chest',{chest:ch[0]});else if(afterWin)act['after-win']();else render()},
   'after-win':function(){var f=afterWin;afterWin=null;closeAll();if(f)f()},
+  'load-retry':function(){var n=loading&&loading.n;cancelLoading(false);if(n)playLevel(n)},
+  'load-back':function(){cancelLoading(true)},
 };
 
 function onClick(e){
@@ -456,6 +499,7 @@ function onChange(e){if(e.target.type==='range'){H.save.write();if(e.target.id==
 
 // Android Back / browser back. Returns true when handled, false to let the app close.
 function back(){
+  if(loading){cancelLoading(true);return true}
   if(stack.length){
     var top=stack[stack.length-1].name;
     if(top==='win'||top==='lose'){act.tomap();return true}
@@ -486,5 +530,6 @@ function init(){
 
 H.ui={init:init,go:go,playLevel:playLevel,refresh:refresh,onGameChange:onGameChange,onWin:onWin,onLose:onLose,toast:toast,back:back,recover:recover,fx:fx,showPurchase:showPurchase,
   pauseForBackground:function(){if(screen==='game'&&H.game.pause())open('pause')},
-  screen:function(){return screen},dialog:function(){return stack.length?stack[stack.length-1].name:null}};
+  screen:function(){return screen},dialog:function(){return stack.length?stack[stack.length-1].name:null},
+  loading:function(){return loading?{n:loading.n,failed:!!loading.failed}:null}};
 })(window.Hilo);
