@@ -33,7 +33,7 @@ object Reminders {
             val o = arr.optJSONObject(i) ?: continue
             val at = o.optLong("at")
             if (at <= now) continue
-            val pi = pending(ctx, n, o.optString("title"), o.optString("text"), at)
+            val pi = pending(ctx, n, o.optString("title"), o.optString("text"), at, o.optString("date"))
             try {
                 if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
@@ -48,12 +48,14 @@ object Reminders {
         prefs.edit().putInt("count", n).apply()
     }
 
-    private fun pending(ctx: Context, index: Int, title: String?, text: String?, at: Long): PendingIntent {
+    private fun pending(ctx: Context, index: Int, title: String?, text: String?, at: Long, date: String? = null): PendingIntent {
         val intent = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION)
         if (title != null) {
             intent.putExtra("title", title)
             intent.putExtra("text", text)
-            intent.putExtra("id", ((at / 1000) % 1_000_000_000L).toInt())
+            intent.putExtra("date", date)
+            // Único por plan y hora: así dos avisos a la misma hora no se tapan entre sí.
+            intent.putExtra("id", (title + "|" + at).hashCode())
         }
         return PendingIntent.getBroadcast(
             ctx, 1000 + index, intent,

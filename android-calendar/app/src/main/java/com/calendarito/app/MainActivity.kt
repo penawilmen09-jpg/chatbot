@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -18,6 +19,8 @@ import android.webkit.WebViewClient
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private var pageReady = false
+    private var pendingDate: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,13 +32,33 @@ class MainActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             setBackgroundColor(Color.parseColor("#FFE3F0"))
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageReady = true
+                    pendingDate?.let { openDay(it) }
+                    pendingDate = null
+                }
+            }
             addJavascriptInterface(Bridge(), "Android")
         }
         Reminders.ensureChannel(this)
         setContentView(web)
+        pendingDate = intent?.getStringExtra(EXTRA_DATE)
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("file:///android_asset/index.html")
+    }
+
+    /** Al tocar una notificación con la app ya abierta. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val date = intent.getStringExtra(EXTRA_DATE) ?: return
+        if (pageReady) openDay(date) else pendingDate = date
+    }
+
+    /** Abre en la interfaz el día del plan (fecha en formato aaaa-mm-dd). */
+    private fun openDay(date: String) {
+        if (!DATE_RE.matches(date)) return
+        web.evaluateJavascript("window.openDay && window.openDay('$date')", null)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -105,5 +128,9 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { private const val REQ_NOTIF = 7 }
+    companion object {
+        private const val REQ_NOTIF = 7
+        const val EXTRA_DATE = "date"
+        private val DATE_RE = Regex("\\d{4}-\\d{2}-\\d{2}")
+    }
 }

@@ -535,12 +535,21 @@
         if (e.remind == null) return;
         const [hh, mm] = (e.time || '09:00').split(':').map(Number);
         const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm).getTime() - e.remind * 60000;
-        if (at > now) out.push({ at, title: `${e.emoji} ${e.title}`, text: reminderText(e) });
+        if (at > now) out.push({ at, date: keyOf(d), title: `${e.emoji} ${e.title}`, text: reminderText(e) });
       });
     }
     out.sort((a, b) => a.at - b.at);
     try { Android.scheduleReminders(JSON.stringify(out.slice(0, 60))); } catch {}
   }
+  // Android lo llama al tocar una notificación: abre el día del plan.
+  window.openDay = k => {
+    const d = fromKey(k); if (isNaN(d)) return;
+    const dir = (d.getFullYear() * 12 + d.getMonth()) - (view.y * 12 + view.m);
+    view = { y: d.getFullYear(), m: d.getMonth() }; selected = k;
+    if (dir) render(Math.sign(dir));
+    openSheet(k, !!dir);
+    mascotJump('¡Aquí está tu plan! 🔔');
+  };
   window.onNotifDenied = () => { toast('🔕 Activa las notificaciones en Ajustes'); mascotJump('¡Sin permiso no puedo avisarte! 🥺'); };
 
   /* ---------- Toast y confeti ---------- */
