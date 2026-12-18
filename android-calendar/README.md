@@ -8,6 +8,7 @@ Una app de calendario para Android, linda, divertida y animada.
 - 🗓️ **Calendario mensual** con animaciones: los días aparecen con un “pop”, el día de hoy late y el mes cambia deslizando con el dedo.
 - 🎉 **Planes** con emoji, color y hora. Al guardar uno sale confeti.
 - 🎂 **Repetir cada año** para cumpleaños y aniversarios.
+- 🔔 **Recordatorios con notificación**: a la hora, 10 min antes, 1 hora antes o 1 día antes. Llegan aunque la app esté cerrada y se reprograman solos si reinicias el teléfono. Los planes sin hora avisan a las 9:00.
 - ⏳ **Próximos planes** con cuenta regresiva (“¡Hoy!”, “Mañana”, “En 3 días”…).
 - 🎨 **4 temas**: Algodón de azúcar, Menta fresca, Atardecer y Noche estrellada.
 - 📳 Vibración suave al tocar, y el botón “atrás” de Android cierra el panel.
@@ -18,6 +19,9 @@ Una app de calendario para Android, linda, divertida y animada.
 1. Descarga [`Calendarito.apk`](Calendarito.apk) en tu teléfono.
 2. Ábrelo. Si Android lo pide, permite **“Instalar apps desconocidas”** para tu navegador o gestor de archivos.
 3. Pulsa **Instalar**. Necesitas Android 8.0 o más reciente.
+4. La primera vez que crees un plan con aviso, la app te pedirá permiso para mostrar notificaciones: pulsa **Permitir**.
+
+> 💡 Si los avisos llegan tarde o no llegan, revisa en *Ajustes → Apps → Calendarito → Batería* que la app no esté restringida (algunas marcas como Xiaomi, Huawei u Oppo la limitan por defecto).
 
 ## 🛠️ Compilar tú mismo
 

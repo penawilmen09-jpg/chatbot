@@ -1,7 +1,10 @@
 package com.calendarito.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +32,7 @@ class MainActivity : Activity() {
             webViewClient = WebViewClient()
             addJavascriptInterface(Bridge(), "Android")
         }
+        Reminders.ensureChannel(this)
         setContentView(web)
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("file:///android_asset/index.html")
@@ -47,7 +51,35 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIF && grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+            web.evaluateJavascript("window.onNotifDenied && window.onNotifDenied()", null)
+        }
+    }
+
     inner class Bridge {
+        /** Recibe de la interfaz la lista de próximos avisos y programa las alarmas. */
+        @JavascriptInterface
+        fun scheduleReminders(json: String) {
+            Reminders.save(this@MainActivity, json)
+            Reminders.scheduleAll(this@MainActivity)
+        }
+
+        /** Pide permiso de notificaciones (Android 13+) la primera vez que se crea un aviso. */
+        @JavascriptInterface
+        fun ensureNotifications() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                } else if (getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == false) {
+                    web.evaluateJavascript("window.onNotifDenied && window.onNotifDenied()", null)
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setBarColor(hex: String, dark: Boolean) {
             runOnUiThread {
@@ -72,4 +104,6 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms.coerceIn(1, 200), VibrationEffect.DEFAULT_AMPLITUDE))
         }
     }
+
+    companion object { private const val REQ_NOTIF = 7 }
 }

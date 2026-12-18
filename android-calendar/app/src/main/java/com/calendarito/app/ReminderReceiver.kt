@@ -1,0 +1,36 @@
+package com.calendarito.app
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+
+/** Muestra la notificación cuando llega la hora de un aviso. */
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val title = intent.getStringExtra("title") ?: return
+        val text = intent.getStringExtra("text") ?: ""
+        val id = intent.getIntExtra("id", title.hashCode())
+        Reminders.ensureChannel(ctx)
+
+        val open = PendingIntent.getActivity(
+            ctx, 0,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val n = Notification.Builder(ctx, Reminders.CHANNEL)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setColor(Color.parseColor("#FF6FA5"))
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java)?.notify(id, n)
+    }
+}
