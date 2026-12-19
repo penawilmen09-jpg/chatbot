@@ -22,6 +22,12 @@
     vibrate: ms => { try { bridge && bridge.vibrate(ms); } catch {} },
     onStop: () => { try { bridge && bridge.stop(); } catch {} },
     onSnooze: () => { try { bridge && bridge.snooze(); } catch {} },
+    // En Android la voz suena por el volumen de alarma (AlarmBridge.say); en el navegador, con <audio>.
+    say: clip => {
+      if (localStorage.getItem('calendarito.voice') === 'false') return; // voz apagada en el personalizador
+      if (bridge && bridge.say) bridge.say(clip);
+      else { const au = new Audio(`voice/${clip}.mp3`); au.play().catch(() => {}); }
+    },
   });
 </script>
 </body>

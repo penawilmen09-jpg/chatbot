@@ -31,6 +31,7 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true // guarda los planes en el teléfono
             settings.allowFileAccess = true
+            settings.mediaPlaybackRequiresUserGesture = false // la mascota saluda al abrir
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             setBackgroundColor(Color.parseColor("#FFE3F0"))

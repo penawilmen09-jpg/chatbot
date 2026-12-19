@@ -421,7 +421,8 @@
 
   /**
    * Muestra la pantalla de alarma.
-   * opts: { cat, name, time, look, preview, onStop, onSnooze, onClose, vibrate }
+   * opts: { cat, name, time, look, preview, onStop, onSnooze, onClose, vibrate, say }
+   * say(clip): reproduce assets/voice/<clip>.mp3 (la voz de la mascota).
    * Devuelve una función para quitarla.
    */
   function show(opts) {
@@ -463,13 +464,19 @@
     };
     tick(); timers.push(setInterval(tick, 1000));
 
+    // Voz: cada frase de la burbuja tiene su audio (voice/<tipo><nivel>_<n>.mp3).
+    const say = clip => { try { opts.say && opts.say(clip); } catch {} };
+    const clipBase = cat === 'despertar' ? `despertar${level}` : cat;
     let pi = 0;
     const bubble = () => {
       const b = q('.al-bubble');
-      b.textContent = C.phrases[pi++ % C.phrases.length];
+      const i = pi++ % C.phrases.length;
+      b.textContent = C.phrases[i];
       b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+      if (pi % 2 === 1) say(`${clipBase}_${i}`); // habla una frase sí y otra no
     };
-    bubble(); timers.push(setInterval(bubble, 3200));
+    timers.push(setTimeout(bubble, 500)); timers.push(setInterval(bubble, 3600));
+    q('.al-bubble').textContent = C.phrases[0];
 
     // Movimientos de la boca sincronizados con cada escena
     const m = q('.sc-mascot');
@@ -494,22 +501,25 @@
       timers.forEach(t => { clearInterval(t); clearTimeout(t); });
       root.remove();
     };
-    const finish = (cls, icon, cb) => {
+    const finish = (cls, icon, cb, wait = 1100) => {
       if (root.classList.contains('done') || root.classList.contains('zzz')) return;
       try { opts.vibrate && opts.vibrate(30); } catch {}
       root.classList.add(cls);
       q('.al-done').textContent = icon;
-      timers.push(setTimeout(() => { cb && cb(); if (opts.preview) destroy(); }, 1100));
+      timers.forEach(t => clearInterval(t)); // deja de rotar frases mientras se despide
+      timers.push(setTimeout(() => { cb && cb(); if (opts.preview) destroy(); }, opts.say ? wait : 1100));
     };
     q('.al-ok').addEventListener('click', () => {
       if (cat === 'despertar') q('.al-bubble').textContent = '¡Buenos días! ☀️ ¡A brillar!';
-      finish('done', C.done || '✅', opts.onStop);
+      if (!root.classList.contains('done') && !root.classList.contains('zzz')) say(cat === 'despertar' ? 'despertar_ok' : 'alarma_ok');
+      finish('done', C.done || '✅', opts.onStop, 1900);
     });
     q('.al-snooze').addEventListener('click', () => {
       // En la vista previa del despertador, posponer muestra el siguiente ánimo.
       if (opts.preview && cat === 'despertar' && level < 2) { destroy(); show({ ...opts, snoozes: level + 1 }); return; }
+      if (!root.classList.contains('done') && !root.classList.contains('zzz')) say('alarma_snooze');
       q('.al-bubble').textContent = '😴 Zzz… te aviso en 5 minutos';
-      finish('zzz', '😴', opts.onSnooze);
+      finish('zzz', '😴', opts.onSnooze, 2400);
     });
     if (opts.preview) q('.al-close').addEventListener('click', () => { destroy(); opts.onClose && opts.onClose(); });
     return destroy;
