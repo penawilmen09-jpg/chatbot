@@ -110,6 +110,17 @@
   .look-opt.on { background: #fff; transform: scale(1.07); box-shadow: 0 0 0 3px var(--accent); }
   [data-theme="noche"] .look-opt { background: rgba(255,255,255,.1); color: var(--ink); }
   [data-theme="noche"] .look-opt.on { background: rgba(255,255,255,.26); }
+  .alarm-cats { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+  .alarm-cats::-webkit-scrollbar { display: none; }
+  .acat { flex: none; width: 70px; border-radius: 18px; padding: 8px 2px 6px; background: rgba(255,255,255,.55); color: #4a3266;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: 11.5px; transition: transform .2s, background .2s, box-shadow .2s; }
+  .acat b { font-size: 26px; line-height: 1.1; }
+  .acat.on { background: #fff; transform: scale(1.07); box-shadow: 0 0 0 3px var(--accent); }
+  .acat.on b { animation: wiggle 1s ease-in-out infinite; display: inline-block; }
+  .alarm-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini-btn { font-weight: 900; font-size: 13.5px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.7); color: #4a3266; }
+  .mini-btn:active { transform: scale(.94); }
+  .fs-hint { font-weight: 800; font-size: 13px; color: #b45309; background: #fef3c7; border-radius: 14px; padding: 10px 12px; text-align: left; }
   .look-btns { display: flex; gap: 10px; margin-top: 16px; }
   .look-btns .save { flex: 1; }
   .save.alt { background: var(--card); color: var(--ink); box-shadow: 0 4px 12px rgba(80,40,120,.12); }
@@ -314,6 +325,13 @@
     </div>
     <div class="label">Recordarme 🔔</div>
     <div class="opts" id="reminds"></div>
+    <div class="label">Alarma animada ⏰</div>
+    <div class="alarm-cats" id="alarmCats"></div>
+    <div class="alarm-tools" id="alarmTools" hidden>
+      <button class="mini-btn" id="alarmPreview">👀 Ver animación</button>
+      <button class="mini-btn" id="alarmTest" hidden>⏱️ Probar en 10 s</button>
+    </div>
+    <button class="fs-hint" id="fsHint" hidden>⚠️ Para que la alarma salga en pantalla completa, activa el permiso. <b>Toca aquí</b></button>
     <div class="toggle"><button class="switch" id="yearly" aria-label="Repetir cada año"></button> Repetir cada año 🎂</div>
     <button class="save" id="saveBtn">¡Guardar! 🎉</button>
   </div>
@@ -340,6 +358,8 @@
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
+<script src="mascot.js"></script>
+<script src="alarm.js"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
@@ -369,7 +389,8 @@
   let theme = store.get('theme', 'algodon');
   let view = (() => { const t = today(); return { y: t.getFullYear(), m: t.getMonth() }; })();
   let selected = keyOf(today());
-  let form = { emoji: EMOJIS[0], color: COLORS[0], yearly: false, remind: 0 };
+  let form = { emoji: EMOJIS[0], color: COLORS[0], yearly: false, remind: 0, alarm: null };
+  const ALARM_EMOJI = { trabajo: '💼', ejercicio: '🏃', comer: '🍕', fiesta: '🎉', pastilla: '💊' };
 
   function eventsOn(k) {
     const d = fromKey(k);
@@ -400,80 +421,9 @@
   }
 
   /* ---------- Mascota personalizable ---------- */
-  const INK = '#3b2a4f';
-  const LOOK = {
-    color: [['limon', 'Limón', ['#fff6c9', '#ffd25e', '#ffab3d']], ['fresa', 'Fresa', ['#ffe3ec', '#ff9cbc', '#ff6293']],
-            ['menta', 'Menta', ['#e6fff5', '#86ebc5', '#33c99a']], ['uva', 'Uva', ['#f1e8ff', '#bf9cff', '#8f62f5']],
-            ['cielo', 'Cielo', ['#e6f5ff', '#8fcbff', '#4f9dff']], ['mandarina', 'Mandarina', ['#fff0e0', '#ffb476', '#ff8040']],
-            ['nube', 'Nube', ['#ffffff', '#f3f0fa', '#cfc7e2']], ['choco', 'Choco', ['#f6dcc6', '#c08a68', '#86553a']]],
-    ears: [['nada', 'Ninguna'], ['gato', 'Gatito'], ['conejo', 'Conejo'], ['oso', 'Osito'], ['antenas', 'Antenas'], ['cuernitos', 'Cuernitos']],
-    eyes: [['normal', 'Normales'], ['grandes', 'Brillosos'], ['felices', 'Felices'], ['estrellas', 'Estrellas'], ['corazon', 'Amor'], ['dormilon', 'Dormilón']],
-    mouth: [['sonrisa', 'Sonrisa'], ['abierta', 'Feliz'], ['gatito', 'Gatito'], ['lengua', 'Lengüita'], ['o', 'Sorpresa'], ['dientito', 'Dientito']],
-    acc: [['hojita', 'Hojita'], ['nada', 'Nada'], ['mono', 'Moño'], ['gorro', 'Navidad'], ['corona', 'Corona'], ['flor', 'Flor'], ['gafas', 'Gafas']],
-  };
-  const DEFAULT_LOOK = { name: 'Limoncito', color: 'limon', ears: 'nada', eyes: 'normal', mouth: 'sonrisa', acc: 'hojita' };
+  const { LOOK, DEFAULT_LOOK } = Mascot;
+  const mascotSVG = Mascot.svg;
   let look = { ...DEFAULT_LOOK, ...store.get('look', {}) };
-  let svgN = 0;
-
-  function starPts(cx, cy, R, r) {
-    let pts = [];
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
-      pts.push((cx + Math.cos(a) * rad).toFixed(1) + ',' + (cy + Math.sin(a) * rad).toFixed(1));
-    }
-    return pts.join(' ');
-  }
-  const line = (d, w = 4, c = INK) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-  function mouthSVG(m) {
-    switch (m) {
-      case 'abierta': return `<path d="M40 64 Q50 82 60 64 Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M44.5 71.5 Q50 67 55.5 71.5 Q53 76.5 50 76.5 Q47 76.5 44.5 71.5 Z" fill="#ff7a9c"/>`;
-      case 'gatito': return line('M40 65 Q45 72 50 66 Q55 72 60 65', 3.5);
-      case 'lengua': return `<path d="M46.5 69 Q46.5 79 51 79 Q55.5 79 55.5 69 Z" fill="#ff7a9c" stroke="${INK}" stroke-width="2"/>` + line('M41 66 Q50 75 59 66');
-      case 'o': return `<ellipse cx="50" cy="70" rx="5" ry="6" fill="${INK}"/>`;
-      case 'dientito': return `<path d="M41 65 Q50 78 59 65 Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><rect x="47" y="65.5" width="6" height="4.5" rx="1" fill="#fff"/>`;
-      default: return line('M41 66 Q50 76 59 66');
-    }
-  }
-
-  // Dibuja la mascota como SVG. live = parpadea y puede "hablar" (boca abierta al saltar).
-  function mascotSVG(c, { id = '', live = false } = {}) {
-    const g = 'mg' + (svgN++);
-    const col = (LOOK.color.find(x => x[0] === c.color) || LOOK.color[0])[2];
-    const F = `url(#${g})`, PINK = '#ff9fbf';
-    let ears = '', head = '', eyes = '', over = '';
-    switch (c.ears) {
-      case 'gato': ears = `<path d="M15 44 L17 1 L47 16 Z" fill="${F}"/><path d="M85 44 L83 1 L53 16 Z" fill="${F}"/><path d="M22 31 L23 12 L37 19 Z" fill="${PINK}"/><path d="M78 31 L77 12 L63 19 Z" fill="${PINK}"/>`; break;
-      case 'conejo': ears = `<ellipse cx="32" cy="2" rx="10" ry="26" transform="rotate(-14 32 2)" fill="${F}"/><ellipse cx="68" cy="2" rx="10" ry="26" transform="rotate(14 68 2)" fill="${F}"/><ellipse cx="32" cy="4" rx="4.5" ry="17" transform="rotate(-14 32 4)" fill="${PINK}"/><ellipse cx="68" cy="4" rx="4.5" ry="17" transform="rotate(14 68 4)" fill="${PINK}"/>`; break;
-      case 'oso': ears = `<circle cx="20" cy="22" r="14" fill="${F}"/><circle cx="80" cy="22" r="14" fill="${F}"/><circle cx="20" cy="22" r="7" fill="${PINK}"/><circle cx="80" cy="22" r="7" fill="${PINK}"/>`; break;
-      case 'antenas': ears = line('M40 13 Q34 0 25 -6', 3) + line('M60 13 Q66 0 75 -6', 3) + `<circle cx="25" cy="-6" r="6" fill="#ff8fd8"/><circle cx="75" cy="-6" r="6" fill="#7ee0ff"/>`; break;
-      case 'cuernitos': ears = `<path d="M25 24 Q16 4 29 -3 Q27 10 39 15 Z" fill="#ff6b6b"/><path d="M75 24 Q84 4 71 -3 Q73 10 61 15 Z" fill="#ff6b6b"/>`; break;
-    }
-    switch (c.acc) {
-      case 'hojita': head = line('M50 9 Q51 2 54 -1', 3, '#7a5236') + `<path d="M53 0 Q62 -11 73 -4 Q64 7 53 0 Z" fill="#6bcb77"/>`; break;
-      case 'mono': head = `<path d="M72 12 L56 2 L57 23 Z" fill="#ff5c8a"/><path d="M72 12 L88 2 L87 23 Z" fill="#ff5c8a"/><circle cx="72" cy="12" r="5" fill="#ff2f6d"/>`; break;
-      case 'gorro': head = `<path d="M20 22 Q32 -14 74 -10 Q66 3 80 22 Z" fill="#ff4d4d"/><circle cx="76" cy="-10" r="7" fill="#fff"/><rect x="14" y="15" width="72" height="13" rx="6.5" fill="#fff"/>`; break;
-      case 'corona': head = `<path d="M30 16 L28 -4 L40 6 L50 -8 L60 6 L72 -4 L70 16 Z" fill="#ffd43b" stroke="#e8a400" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="8" r="3" fill="#ff4d79"/><circle cx="38" cy="11" r="2.2" fill="#4dabf7"/><circle cx="62" cy="11" r="2.2" fill="#51cf66"/>`; break;
-      case 'flor': for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5 - Math.PI / 2; head += `<circle cx="${(74 + Math.cos(a) * 7).toFixed(1)}" cy="${(13 + Math.sin(a) * 7).toFixed(1)}" r="6.5" fill="#ff8fd8"/>`; } head += `<circle cx="74" cy="13" r="4.5" fill="#ffd43b"/>`; break;
-      case 'gafas': over = `<g fill="rgba(255,255,255,.28)" stroke="${INK}" stroke-width="3"><circle cx="36" cy="52" r="12"/><circle cx="64" cy="52" r="12"/></g>` + line('M48 51 Q50 47.5 52 51', 3) + line('M24 49 L11 45', 3) + line('M76 49 L89 45', 3); break;
-    }
-    for (const [x, y] of [[36, 52], [64, 52]]) {
-      switch (c.eyes) {
-        case 'grandes': eyes += `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="8.5" ry="10.5" fill="${INK}"/><circle cx="${x + 2.6}" cy="${y - 4}" r="3.6" fill="#fff"/><circle cx="${x - 3}" cy="${y + 4}" r="1.8" fill="#fff"/></g>`; break;
-        case 'felices': eyes += line(`M${x - 7} ${y + 2} Q${x} ${y - 8} ${x + 7} ${y + 2}`); break;
-        case 'estrellas': eyes += `<g class="eye"><polygon points="${starPts(x, y, 9.5, 4.2)}" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/></g>`; break;
-        case 'corazon': eyes += `<g class="eye"><path d="M${x} ${y + 7} C${x - 11} ${y - 1} ${x - 6} ${y - 10} ${x} ${y - 4} C${x + 6} ${y - 10} ${x + 11} ${y - 1} ${x} ${y + 7} Z" fill="#ff4d79"/></g>`; break;
-        case 'dormilon': eyes += line(`M${x - 7} ${y - 1} Q${x} ${y + 6} ${x + 7} ${y - 1}`); break;
-        default: eyes += `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="6" ry="8" fill="${INK}"/><circle cx="${x + 2}" cy="${y - 3}" r="2.2" fill="#fff"/></g>`;
-      }
-    }
-    const cheeks = `<ellipse cx="25" cy="65" rx="7" ry="4.5" fill="#ff6f9a" opacity=".5"/><ellipse cx="75" cy="65" rx="7" ry="4.5" fill="#ff6f9a" opacity=".5"/>`;
-    const mouth = live ? `<g class="m-normal">${mouthSVG(c.mouth)}</g><g class="m-open">${mouthSVG('abierta')}</g>` : mouthSVG(c.mouth);
-    return `<svg ${id ? `id="${id}"` : ''} class="mascot-svg ${live ? 'live' : ''}" viewBox="-12 -16 124 124" aria-label="${esc(c.name || 'Mascota')}">
-      <defs><radialGradient id="${g}" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="${col[0]}"/><stop offset="55%" stop-color="${col[1]}"/><stop offset="100%" stop-color="${col[2]}"/></radialGradient></defs>
-      ${ears}<path d="M50 8 C76 8 92 30 92 56 C92 80 74 94 50 94 C26 94 8 80 8 56 C8 30 24 8 50 8 Z" fill="${F}"/>${head}${eyes}${cheeks}${mouth}${over}</svg>`;
-  }
-
   function renderMascot() { $('#mascotBox').innerHTML = mascotSVG(look, { id: 'mascot', live: true }); }
 
   function renderLook(pop) {
@@ -609,7 +559,7 @@
     $('#evTitle').value = '';
     $('#evTime').value = '';
     form.yearly = false;
-    form.remind = 0; buildPickers();
+    form.remind = 0; form.alarm = null; buildPickers();
     $('#yearly').classList.remove('on');
     renderDayList();
     $('#shade').classList.add('on');
@@ -631,7 +581,7 @@
       <div class="ev-card" style="--c:${e.color};--i:${i}" data-id="${e.id}">
         <div class="ev-emoji">${e.emoji}</div>
         <div class="ev-info"><div class="ev-title">${esc(e.title)}</div>
-        <div class="ev-sub">${e.time || 'Todo el día'}${e.yearly ? ' · cada año 🔁' : ''}${e.remind != null ? ' · 🔔 ' + remindLabel(e.remind).toLowerCase() : ''}</div></div>
+        <div class="ev-sub">${e.time || 'Todo el día'}${e.yearly ? ' · cada año 🔁' : ''}${e.remind != null ? ' · ' + (e.alarm ? '⏰ alarma ' + AlarmScreen.CATS[e.alarm].emoji : '🔔') + ' ' + remindLabel(e.remind).toLowerCase() : ''}</div></div>
         <button class="del" data-del="${e.id}" aria-label="Borrar">🗑️</button>
       </div>`).join('');
   }
@@ -645,7 +595,7 @@
       mascotJump('¡Ponle un nombre a tu plan! ✏️');
       return;
     }
-    events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: selected, title, emoji: form.emoji, color: form.color, time: $('#evTime').value, yearly: form.yearly, remind: form.remind });
+    events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: selected, title, emoji: form.emoji, color: form.color, time: $('#evTime').value, yearly: form.yearly, remind: form.remind, alarm: form.alarm });
     store.set('events', events);
     syncReminders();
     if (form.remind != null) { try { window.Android && Android.ensureNotifications(); } catch {} }
@@ -653,7 +603,7 @@
     renderDayList(); render(0, true); greet();
     buzz(25);
     confetti();
-    toast(form.remind != null ? `🔔 Te avisaré: ${remindLabel(form.remind).toLowerCase()}` : `${form.emoji} ¡Plan guardado!`);
+    toast(form.alarm ? `⏰ Alarma de ${AlarmScreen.CATS[form.alarm].label} lista` : form.remind != null ? `🔔 Te avisaré: ${remindLabel(form.remind).toLowerCase()}` : `${form.emoji} ¡Plan guardado!`);
     mascotJump('¡Yupii! Plan anotado 🥳');
   }
 
@@ -688,7 +638,7 @@
         if (e.remind == null) return;
         const [hh, mm] = (e.time || '09:00').split(':').map(Number);
         const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm).getTime() - e.remind * 60000;
-        if (at > now) out.push({ at, date: keyOf(d), title: `${e.emoji} ${e.title}`, text: reminderText(e) });
+        if (at > now) out.push({ at, date: keyOf(d), title: `${e.emoji} ${e.title}`, text: reminderText(e), alarm: e.alarm || '', name: e.title, time: e.time || '' });
       });
     }
     out.sort((a, b) => a.at - b.at);
@@ -749,6 +699,12 @@
   function buildPickers() {
     $('#emojis').innerHTML = EMOJIS.map(e => `<button class="emo ${e === form.emoji ? 'on' : ''}" data-e="${e}">${e}</button>`).join('');
     $('#reminds').innerHTML = REMINDERS.map(([v, l]) => `<button class="opt ${v === form.remind ? 'on' : ''}" data-r="${v}">${v === null ? '🔕' : '<span class="bell">🔔</span>'} ${l}</button>`).join('');
+    $('#alarmCats').innerHTML = [['', '🔕', 'Sin alarma'], ...AlarmScreen.ORDER.map(k => [k, AlarmScreen.CATS[k].emoji, AlarmScreen.CATS[k].label])]
+      .map(([k, em, l]) => `<button class="acat ${(form.alarm || '') === k ? 'on' : ''}" data-a="${k}"><b>${em}</b>${l}</button>`).join('');
+    $('#alarmTools').hidden = !form.alarm;
+    $('#alarmTest').hidden = !(window.Android && Android.testAlarm);
+    let fsOk = true; try { fsOk = !window.Android || !Android.fullScreenOk || Android.fullScreenOk(); } catch {}
+    $('#fsHint').hidden = !form.alarm || fsOk;
     $('#colors').innerHTML = COLORS.map(c => `<button class="col ${c === form.color ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Color"></button>`).join('');
   }
 
@@ -783,8 +739,34 @@
   });
   $('#reminds').addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b) return;
-    form.remind = b.dataset.r === 'null' ? null : Number(b.dataset.r); buzz(8); buildPickers();
+    form.remind = b.dataset.r === 'null' ? null : Number(b.dataset.r);
+    if (form.remind == null) form.alarm = null; // sin aviso no hay alarma
+    buzz(8); buildPickers();
   });
+  $('#alarmCats').addEventListener('click', e => {
+    const b = e.target.closest('.acat'); if (!b) return;
+    form.alarm = b.dataset.a || null;
+    if (form.alarm) {
+      if (form.remind == null) form.remind = 0; // la alarma necesita una hora
+      form.emoji = ALARM_EMOJI[form.alarm];
+      mascotJump(`¡Alarma de ${AlarmScreen.CATS[form.alarm].label.toLowerCase()}! ${AlarmScreen.CATS[form.alarm].emoji}`);
+    }
+    buzz(12); buildPickers();
+  });
+  $('#alarmPreview').addEventListener('click', () => {
+    if (!form.alarm) return;
+    buzz(15);
+    AlarmScreen.show({ cat: form.alarm, name: $('#evTitle').value.trim(), time: $('#evTime').value, look, preview: true, vibrate: buzz });
+  });
+  $('#alarmTest').addEventListener('click', () => {
+    if (!form.alarm) return;
+    try { Android.ensureNotifications(); } catch {}
+    try { Android.testAlarm(JSON.stringify({ cat: form.alarm, name: $('#evTitle').value.trim() || 'Prueba de alarma', time: $('#evTime').value })); } catch {}
+    buzz(20); toast('⏱️ La alarma sonará en 10 segundos');
+    mascotJump('¡Apaga la pantalla y espera! 🤫');
+  });
+  $('#fsHint').addEventListener('click', () => { try { Android.openFullScreenSettings(); } catch {} });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#sheet').classList.contains('on')) buildPickers(); });
   $('#yearly').addEventListener('click', () => { form.yearly = !form.yearly; $('#yearly').classList.toggle('on', form.yearly); buzz(8); });
   $('#saveBtn').addEventListener('click', save);
   $('#evTitle').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
@@ -849,6 +831,7 @@
 
   // Botón "atrás" de Android
   window.handleBack = () => {
+    const al = document.querySelector('.al-root .al-close'); if (al) { al.click(); return true; }
     if ($('#lookSheet').classList.contains('on')) { closeLook(); return true; }
     if (sheet.classList.contains('on')) { closeSheet(); return true; }
     return false;

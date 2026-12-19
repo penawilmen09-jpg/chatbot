@@ -7,6 +7,8 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -42,6 +44,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(Bridge(), "Android")
         }
         Reminders.ensureChannel(this)
+        Alarms.ensureChannel(this)
         setContentView(web)
         pendingDate = intent?.getStringExtra(EXTRA_DATE)
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
@@ -99,6 +102,26 @@ class MainActivity : Activity() {
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
                 } else if (getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == false) {
                     web.evaluateJavascript("window.onNotifDenied && window.onNotifDenied()", null)
+                }
+            }
+        }
+
+        /** Alarma animada de prueba: suena en 10 segundos. */
+        @JavascriptInterface
+        fun testAlarm(json: String) = Alarms.test(this@MainActivity, json)
+
+        /** En Android 14+ el permiso de pantalla completa puede venir apagado. */
+        @JavascriptInterface
+        fun fullScreenOk(): Boolean =
+            Build.VERSION.SDK_INT < 34 || getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+
+        @JavascriptInterface
+        fun openFullScreenSettings() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+                } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                 }
             }
         }

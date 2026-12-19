@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Alarma · Calendarito</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }</style>
+</head>
+<body>
+<script src="mascot.js"></script>
+<script src="alarm.js"></script>
+<script>
+  // Android abre esta página con los datos de la alarma en el "#": { cat, name, time }
+  let data = {};
+  try { data = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}'); } catch {}
+  const bridge = window.AlarmBridge;
+  AlarmScreen.show({
+    cat: data.cat, name: data.name, time: data.time,
+    preview: !bridge,
+    vibrate: ms => { try { bridge && bridge.vibrate(ms); } catch {} },
+    onStop: () => { try { bridge && bridge.stop(); } catch {} },
+    onSnooze: () => { try { bridge && bridge.snooze(); } catch {} },
+  });
+</script>
+</body>
+</html>

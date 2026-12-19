@@ -11,7 +11,22 @@ import android.graphics.Color
 /** Muestra la notificación cuando llega la hora de un aviso. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        when (intent.action) {
+            Alarms.ACTION_RING -> { Alarms.ring(ctx, Alarms.parse(intent)); return }
+            Alarms.ACTION_SNOOZE -> { Alarms.snooze(ctx, Alarms.parse(intent)); return }
+            Alarms.ACTION_STOP -> { Alarms.stop(ctx, Alarms.parse(intent).optInt("id")); return }
+        }
         val title = intent.getStringExtra("title") ?: return
+        // Plan con alarma animada: suena y abre la pantalla completa.
+        val alarm = intent.getStringExtra("alarm")
+        if (!alarm.isNullOrEmpty()) {
+            Alarms.ring(ctx, Alarms.data(
+                id = intent.getIntExtra("id", title.hashCode()), cat = alarm,
+                name = intent.getStringExtra("name") ?: title, time = intent.getStringExtra("time") ?: "",
+                date = intent.getStringExtra("date") ?: ""
+            ))
+            return
+        }
         val text = intent.getStringExtra("text") ?: ""
         val id = intent.getIntExtra("id", title.hashCode())
         Reminders.ensureChannel(ctx)

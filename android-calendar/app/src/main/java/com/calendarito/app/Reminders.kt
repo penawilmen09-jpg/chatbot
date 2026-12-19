@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import org.json.JSONArray
+import org.json.JSONObject
 
 /** Guarda la lista de avisos que envía la interfaz y programa una alarma por cada uno. */
 object Reminders {
@@ -24,7 +25,7 @@ object Reminders {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         // Cancela las alarmas anteriores
-        for (i in 0 until prefs.getInt("count", 0)) am.cancel(pending(ctx, i, null, null, 0))
+        for (i in 0 until prefs.getInt("count", 0)) am.cancel(pending(ctx, i, null, 0))
 
         val arr = try { JSONArray(prefs.getString("list", "[]")) } catch (e: Exception) { JSONArray() }
         val now = System.currentTimeMillis()
@@ -33,27 +34,47 @@ object Reminders {
             val o = arr.optJSONObject(i) ?: continue
             val at = o.optLong("at")
             if (at <= now) continue
-            val pi = pending(ctx, n, o.optString("title"), o.optString("text"), at, o.optString("date"))
-            try {
-                if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                }
-            } catch (e: SecurityException) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
+            val pi = pending(ctx, n, o, at)
+            setExact(ctx, at, pi, alarmClock = o.optString("alarm").isNotEmpty())
             n++
         }
         prefs.edit().putInt("count", n).apply()
     }
 
-    private fun pending(ctx: Context, index: Int, title: String?, text: String?, at: Long, date: String? = null): PendingIntent {
+    /**
+     * Programa una alarma exacta. Las alarmas animadas usan setAlarmClock, que Android trata
+     * como un despertador: suena aunque el teléfono esté en reposo.
+     */
+    fun setExact(ctx: Context, at: Long, pi: PendingIntent, alarmClock: Boolean) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        try {
+            val exactOk = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            when {
+                alarmClock && exactOk -> {
+                    val show = PendingIntent.getActivity(
+                        ctx, 0, Intent(ctx, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
+                }
+                exactOk -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
+    private fun pending(ctx: Context, index: Int, o: JSONObject?, at: Long): PendingIntent {
         val intent = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION)
-        if (title != null) {
+        if (o != null) {
+            val title = o.optString("title")
             intent.putExtra("title", title)
-            intent.putExtra("text", text)
-            intent.putExtra("date", date)
+            intent.putExtra("text", o.optString("text"))
+            intent.putExtra("date", o.optString("date"))
+            intent.putExtra("alarm", o.optString("alarm"))
+            intent.putExtra("name", o.optString("name"))
+            intent.putExtra("time", o.optString("time"))
             // Único por plan y hora: así dos avisos a la misma hora no se tapan entre sí.
             intent.putExtra("id", (title + "|" + at).hashCode())
         }
