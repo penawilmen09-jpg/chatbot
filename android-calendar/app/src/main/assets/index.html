@@ -274,7 +274,6 @@
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3,1.6,.5,1); box-shadow: 0 2px 5px rgba(0,0,0,.2); }
   .switch.on { background: var(--accent); }
   .switch.on::after { transform: translateX(18px); }
-  .look-voice { margin: 12px 4px 2px; }
   .save { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 900; font-size: 17px; padding: 15px; border-radius: 18px; box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 45%, transparent); transition: transform .15s; }
   .save:active { transform: scale(.94); }
 
@@ -366,7 +365,6 @@
     <div class="look-stage"><div><div id="lookPreview"></div><span class="look-name" id="lookNameShow"></span></div></div>
   </div>
   <input class="field" id="lookName" maxlength="16" placeholder="¿Cómo me llamo?" autocomplete="off">
-  <div class="toggle look-voice"><button class="switch" id="voiceSw" aria-label="Voz de la mascota"></button> Voz de la mascota 🔊</div>
   <div class="look-sec"><div class="label">Color 🎨</div><div class="look-opts" data-key="color"></div></div>
   <div class="look-sec"><div class="label">Orejitas 🐰</div><div class="look-opts" data-key="ears"></div></div>
   <div class="look-sec"><div class="label">Ojos 👀</div><div class="look-opts" data-key="eyes"></div></div>
@@ -489,7 +487,6 @@
   function openLook() {
     closeSheet();
     $('#lookName').value = look.name || '';
-    $('#voiceSw').classList.toggle('on', voiceOn);
     renderLook();
     $('#shade').classList.add('on');
     $('#lookSheet').classList.add('on');
@@ -595,18 +592,13 @@
     resetWakeForm(); renderWakes();
     buzz(25); confetti();
     toast(`⏰ ${inText(at)}`);
-    mascotJump('¡Yo te despierto! ☀️ Aunque me enoje 😤', 'wake_ok');
+    mascotJump('¡Yo te despierto! ☀️ Aunque me enoje 😤');
   }
 
   /* ---------- Mascota ---------- */
   function greet() {
     const h = new Date().getHours();
     const hi = h < 6 ? '¡Hola, búho nocturno! 🦉' : h < 13 ? '¡Buenos días! ☀️' : h < 20 ? '¡Buenas tardes! 🌤️' : '¡Buenas noches! 🌙';
-    const tk = keyOf(today());
-    if (store.get('greeted') !== tk) {
-      store.set('greeted', tk);
-      setTimeout(() => speak(h < 6 ? 'hola_buho' : h < 13 ? 'hola_dias' : h < 20 ? 'hola_tardes' : 'hola_noches'), 700);
-    }
     const n = eventsOn(keyOf(today())).length;
     const sub = n === 0 ? 'Hoy no tienes planes. ¡Día libre! 🛋️' : n === 1 ? 'Hoy tienes 1 plan 🎈' : `Hoy tienes ${n} planes 🎉`;
     setBubble(hi, sub);
@@ -616,31 +608,13 @@
     b.innerHTML = esc(main) + (sub ? `<small>${esc(sub)}</small>` : '');
     b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   }
-  function mascotJump(text, clip) {
+  function mascotJump(text) {
     const m = $('#mascot');
     m.classList.remove('jump'); void m.getBoundingClientRect(); m.classList.add('jump');
     m.classList.add('talk');
-    clearTimeout(mascotJump.t); mascotJump.t = setTimeout(() => $('#mascot') && !speaking && $('#mascot').classList.remove('talk'), 900);
+    clearTimeout(mascotJump.t); mascotJump.t = setTimeout(() => $('#mascot') && $('#mascot').classList.remove('talk'), 900);
     if (text) setBubble(text);
-    if (clip) speak(clip);
   }
-
-  /* ---------- Voz de la mascota (audios en voice/*.mp3, funcionan sin internet) ---------- */
-  let voiceOn = store.get('voice', true), speaking = false, flap = 0;
-  const voice = new Audio();
-  voice.preload = 'auto';
-  function speak(clip) {
-    if (!voiceOn || !clip) return;
-    try { voice.pause(); voice.src = `voice/${clip}.mp3`; voice.play().catch(() => {}); } catch {}
-  }
-  // Mientras habla, la boquita se abre y se cierra.
-  voice.addEventListener('playing', () => {
-    speaking = true; clearInterval(flap);
-    let o = false;
-    flap = setInterval(() => { o = !o; const m = $('#mascot'); m && m.classList.toggle('talk', o); }, 150);
-  });
-  const shush = () => { speaking = false; clearInterval(flap); const m = $('#mascot'); m && m.classList.remove('talk'); };
-  voice.addEventListener('ended', shush); voice.addEventListener('pause', shush); voice.addEventListener('error', shush);
 
   /* ---------- Calendario ---------- */
   function render(dir, quiet) {
@@ -760,7 +734,7 @@
     if (!title) {
       input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
       buzz(60);
-      mascotJump('¡Ponle un nombre a tu plan! ✏️', 'plan_nombre');
+      mascotJump('¡Ponle un nombre a tu plan! ✏️');
       return;
     }
     events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: selected, title, emoji: form.emoji, color: form.color, time: $('#evTime').value, yearly: form.yearly, remind: form.remind, alarm: form.alarm });
@@ -772,7 +746,7 @@
     buzz(25);
     confetti();
     toast(form.alarm ? `⏰ Alarma de ${AlarmScreen.CATS[form.alarm].label} lista` : form.remind != null ? `🔔 Te avisaré: ${remindLabel(form.remind).toLowerCase()}` : `${form.emoji} ¡Plan guardado!`);
-    mascotJump('¡Yupii! Plan anotado 🥳', 'plan_ok');
+    mascotJump('¡Yupii! Plan anotado 🥳');
   }
 
   function remove(id, el) {
@@ -831,9 +805,9 @@
     view = { y: d.getFullYear(), m: d.getMonth() }; selected = k;
     if (dir) render(Math.sign(dir));
     openSheet(k, !!dir);
-    mascotJump('¡Aquí está tu plan! 🔔', 'plan_aqui');
+    mascotJump('¡Aquí está tu plan! 🔔');
   };
-  window.onNotifDenied = () => { toast('🔕 Activa las notificaciones en Ajustes'); mascotJump('¡Sin permiso no puedo avisarte! 🥺', 'sin_permiso'); };
+  window.onNotifDenied = () => { toast('🔕 Activa las notificaciones en Ajustes'); mascotJump('¡Sin permiso no puedo avisarte! 🥺'); };
 
   /* ---------- Toast y confeti ---------- */
   let toastT;
@@ -929,21 +903,21 @@
     if (form.alarm) {
       if (form.remind == null) form.remind = 0; // la alarma necesita una hora
       form.emoji = ALARM_EMOJI[form.alarm];
-      mascotJump(`¡Alarma de ${AlarmScreen.CATS[form.alarm].label.toLowerCase()}! ${AlarmScreen.CATS[form.alarm].emoji}`, `${form.alarm}_0`);
+      mascotJump(`¡Alarma de ${AlarmScreen.CATS[form.alarm].label.toLowerCase()}! ${AlarmScreen.CATS[form.alarm].emoji}`);
     }
     buzz(12); buildPickers();
   });
   $('#alarmPreview').addEventListener('click', () => {
     if (!form.alarm) return;
     buzz(15);
-    AlarmScreen.show({ cat: form.alarm, name: $('#evTitle').value.trim(), time: $('#evTime').value, look, preview: true, vibrate: buzz, say: speak });
+    AlarmScreen.show({ cat: form.alarm, name: $('#evTitle').value.trim(), time: $('#evTime').value, look, preview: true, vibrate: buzz });
   });
   $('#alarmTest').addEventListener('click', () => {
     if (!form.alarm) return;
     try { Android.ensureNotifications(); } catch {}
     try { Android.testAlarm(JSON.stringify({ cat: form.alarm, name: $('#evTitle').value.trim() || 'Prueba de alarma', time: $('#evTime').value })); } catch {}
     buzz(20); toast('⏱️ La alarma sonará en 10 segundos');
-    mascotJump('¡Apaga la pantalla y espera! 🤫', 'prueba');
+    mascotJump('¡Apaga la pantalla y espera! 🤫');
   });
   $('#fsHint').addEventListener('click', () => { try { Android.openFullScreenSettings(); } catch {} });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#sheet').classList.contains('on')) buildPickers(); });
@@ -955,7 +929,7 @@
   $('#todayBtn').addEventListener('click', () => {
     const t = today(); const dir = (t.getFullYear() * 12 + t.getMonth()) - (view.y * 12 + view.m);
     view = { y: t.getFullYear(), m: t.getMonth() }; selected = keyOf(t);
-    render(dir === 0 ? 1 : Math.sign(dir)); mascotJump('¡Aquí estamos, hoy! 📍', 'hoy');
+    render(dir === 0 ? 1 : Math.sign(dir)); mascotJump('¡Aquí estamos, hoy! 📍');
   });
   $('#themeBtn').addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
@@ -981,13 +955,13 @@
   $('#wakeCancel').addEventListener('click', () => { buzz(8); resetWakeForm(); });
   $('#wakePreview').addEventListener('click', () => {
     buzz(15);
-    AlarmScreen.show({ cat: 'despertar', name: $('#wakeLabel').value.trim(), time: $('#wakeTime').value, look, preview: true, vibrate: buzz, say: speak });
+    AlarmScreen.show({ cat: 'despertar', name: $('#wakeLabel').value.trim(), time: $('#wakeTime').value, look, preview: true, vibrate: buzz });
   });
   $('#wakeTest').addEventListener('click', () => {
     try { Android.ensureNotifications(); } catch {}
     try { Android.testAlarm(JSON.stringify({ cat: 'despertar', name: $('#wakeLabel').value.trim() || '¡Hora de despertar!', time: $('#wakeTime').value })); } catch {}
     buzz(20); toast('⏱️ El despertador sonará en 10 segundos');
-    mascotJump('¡Apaga la pantalla y finge que duermes! 😴', 'prueba_wake');
+    mascotJump('¡Apaga la pantalla y finge que duermes! 😴');
   });
   $('#wakeFsHint').addEventListener('click', () => { try { Android.openFullScreenSettings(); } catch {} });
   $('#wakeList').addEventListener('click', e => {
@@ -1013,10 +987,7 @@
   $('#mascotBox').addEventListener('click', () => {
     buzz(20);
     const r = Math.random();
-    if (r < .2 && look.name) return mascotJump(`¡Soy ${look.name}! 💛`, 'tap_5');
-    if (r < .3) return mascotJump('¡Toca el lápiz para cambiar mi look! ✏️', 'tap_lapiz');
-    const i = Math.floor(Math.random() * PHRASES.length);
-    mascotJump(PHRASES[i], `tap_${i}`);
+    mascotJump(r < .2 && look.name ? `¡Soy ${look.name}! 💛` : r < .3 ? '¡Toca el lápiz para cambiar mi look! ✏️' : PHRASES[Math.floor(Math.random() * PHRASES.length)]);
   });
   $('#editLook').addEventListener('click', () => { buzz(15); openLook(); });
   $('#lookClose').addEventListener('click', () => { buzz(10); closeLook(); });
@@ -1030,11 +1001,6 @@
     buzz(15); const sv = $('#lookPreview svg'); sv.classList.add('pop', 'talk');
     setTimeout(() => sv.classList.remove('pop', 'talk'), 600);
   });
-  $('#voiceSw').addEventListener('click', () => {
-    voiceOn = !voiceOn; store.set('voice', voiceOn); buzz(15);
-    $('#voiceSw').classList.toggle('on', voiceOn);
-    if (voiceOn) speak('voz_on'); else voice.pause();
-  });
   $('#lookName').addEventListener('input', e => {
     look.name = e.target.value.trim(); store.set('look', look);
     $('#lookNameShow').textContent = look.name;
@@ -1045,7 +1011,7 @@
   });
   $('#lookSave').addEventListener('click', () => {
     buzz(25); closeLook(); confetti();
-    setTimeout(() => mascotJump(look.name ? `¡Me encanta mi nuevo look! Soy ${look.name} ✨` : '¡Me encanta mi nuevo look! ✨', 'look_ok'), 350);
+    setTimeout(() => mascotJump(look.name ? `¡Me encanta mi nuevo look! Soy ${look.name} ✨` : '¡Me encanta mi nuevo look! ✨'), 350);
   });
 
   // Deslizar para cambiar de mes

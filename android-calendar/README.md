@@ -5,7 +5,6 @@ Una app de calendario para Android, linda, divertida y animada.
 ## ✨ Qué tiene
 
 - 🍋 **Mascota personalizable** (toca el ✏️): ponle nombre y elige color, orejitas, ojos, boca y accesorio, o pulsa 🎲 Sorpresa. Parpadea, salta cuando la tocas y te saluda según la hora.
-- 🗣️ **¡La mascota habla!** Te saluda una vez al día, dice frases cuando la tocas, celebra tus planes y mueve la boquita al hablar. En las alarmas y el despertador habla por el **volumen de alarma** (baja el timbre mientras habla), y en el despertador su voz va de dormilona a gruñona a ¡enojada! Las voces vienen dentro de la app y funcionan sin internet. Se apaga en ✏️ → “Voz de la mascota”.
 - 🗓️ **Calendario mensual** con animaciones: los días aparecen con un “pop”, el día de hoy late y el mes cambia deslizando con el dedo.
 - 🎉 **Planes** con emoji, color y hora. Al guardar uno sale confeti.
 - ⏰ **Alarmas animadas** según para qué son: 💼 trabajo, 🏋️ ejercicio, 🍽️ comer, 🎉 fiesta o 💊 pastilla. Cada una tiene su propia escena con tu mascota (trabajando en la laptop, levantando pesas, comiendo, bailando o tomándose la pastilla), sale en pantalla completa aunque el teléfono esté bloqueado y tiene “😴 5 min más”. Con “⏱️ Probar en 10 s” compruebas que funciona en tu teléfono.
