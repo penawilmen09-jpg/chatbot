@@ -58,6 +58,7 @@ class AlarmActivity : Activity() {
             .put("cat", data.optString("cat"))
             .put("name", data.optString("name"))
             .put("time", data.optString("time"))
+            .put("snoozes", data.optInt("snoozes"))
         web.loadUrl("file:///android_asset/alarm.html#" + Uri.encode(page.toString()))
     }
 

@@ -31,6 +31,8 @@
       case 'gatito': return line('M40 65 Q45 72 50 66 Q55 72 60 65', 3.5);
       case 'lengua': return `<path d="M46.5 69 Q46.5 79 51 79 Q55.5 79 55.5 69 Z" fill="#ff7a9c" stroke="${INK}" stroke-width="2"/>` + line('M41 66 Q50 75 59 66');
       case 'o': return `<ellipse cx="50" cy="70" rx="5" ry="6" fill="${INK}"/>`;
+      case 'gruñon': return line('M41 73 Q50 64 59 73');
+      case 'bostezo': return `<ellipse cx="50" cy="71" rx="8" ry="10" fill="${INK}"/><ellipse cx="50" cy="77" rx="5" ry="3.5" fill="#ff7a9c"/>`;
       case 'dientito': return `<path d="M41 65 Q50 78 59 65 Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><rect x="47" y="65.5" width="6" height="4.5" rx="1" fill="#fff"/>`;
       default: return line('M41 66 Q50 76 59 66');
     }
@@ -63,6 +65,12 @@
         case 'felices': eyes += line(`M${x - 7} ${y + 2} Q${x} ${y - 8} ${x + 7} ${y + 2}`); break;
         case 'estrellas': eyes += `<g class="eye"><polygon points="${starPts(x, y, 9.5, 4.2)}" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/></g>`; break;
         case 'corazon': eyes += `<g class="eye"><path d="M${x} ${y + 7} C${x - 11} ${y - 1} ${x - 6} ${y - 10} ${x} ${y - 4} C${x + 6} ${y - 10} ${x + 11} ${y - 1} ${x} ${y + 7} Z" fill="#ff4d79"/></g>`; break;
+        case 'enojado': {
+          const sd = x < 50 ? 1 : -1;
+          eyes += `<g class="eye"><ellipse cx="${x}" cy="${y + 1}" rx="6" ry="7" fill="${INK}"/><circle cx="${x + 2}" cy="${y - 1}" r="1.8" fill="#fff"/></g>` + line(`M${x - 9 * sd} ${y - 14} L${x + 7 * sd} ${y - 7}`, 4.5);
+          break;
+        }
+        case 'medio': eyes += `<path d="M${x - 7} ${y} a7 8 0 0 0 14 0 z" fill="${INK}"/>` + line(`M${x - 8.5} ${y} H${x + 8.5}`, 3.5); break;
         case 'dormilon': eyes += line(`M${x - 7} ${y - 1} Q${x} ${y + 6} ${x + 7} ${y - 1}`); break;
         default: eyes += `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="6" ry="8" fill="${INK}"/><circle cx="${x + 2}" cy="${y - 3}" r="2.2" fill="#fff"/></g>`;
       }
@@ -71,7 +79,7 @@
     const mouth = live ? `<g class="m-normal">${mouthSVG(c.mouth)}</g><g class="m-open">${mouthSVG('abierta')}</g>` : mouthSVG(c.mouth);
     return `<svg ${id ? `id="${id}"` : ''} class="mascot-svg ${live ? 'live' : ''}" viewBox="-12 -16 124 124" aria-label="${esc(c.name || 'Mascota')}">
       <defs><radialGradient id="${g}" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="${col[0]}"/><stop offset="55%" stop-color="${col[1]}"/><stop offset="100%" stop-color="${col[2]}"/></radialGradient></defs>
-      ${ears}<path d="M50 8 C76 8 92 30 92 56 C92 80 74 94 50 94 C26 94 8 80 8 56 C8 30 24 8 50 8 Z" fill="${F}"/>${head}${eyes}${cheeks}${mouth}${over}</svg>`;
+      ${ears}<path d="M50 8 C76 8 92 30 92 56 C92 80 74 94 50 94 C26 94 8 80 8 56 C8 30 24 8 50 8 Z" fill="${F}"/>${c.flush ? '<path d="M50 8 C76 8 92 30 92 56 C92 80 74 94 50 94 C26 94 8 80 8 56 C8 30 24 8 50 8 Z" fill="#ff2d2d" opacity=".33"/>' : ''}${head}${eyes}${cheeks}${mouth}${over}</svg>`;
   }
 
 

@@ -30,6 +30,7 @@ object Alarms {
         "comer" to ("🍽️" to "¡Hora de comer!"),
         "fiesta" to ("🎉" to "¡Que empiece la fiesta!"),
         "pastilla" to ("💊" to "¡Hora de tu pastilla!"),
+        "despertar" to ("☀️" to "¡Hora de despertar!"),
     )
 
     fun data(id: Int, cat: String, name: String, time: String, date: String = ""): JSONObject =
@@ -68,7 +69,10 @@ object Alarms {
         ensureChannel(ctx)
         val id = d.optInt("id")
         val cat = d.optString("cat", "trabajo")
-        val (emoji, phrase) = INFO[cat] ?: ("⏰" to "¡Es la hora!")
+        var (emoji, phrase) = INFO[cat] ?: ("⏰" to "¡Es la hora!")
+        val snoozes = d.optInt("snoozes")
+        if (cat == "despertar" && snoozes == 1) { emoji = "😒"; phrase = "¿Otra vez? ¡Ya es hora!" }
+        if (cat == "despertar" && snoozes >= 2) { emoji = "😤"; phrase = "¡¡YA LEVÁNTATE!!" }
         val name = d.optString("name").ifBlank { phrase }
         val time = d.optString("time")
 
@@ -107,6 +111,7 @@ object Alarms {
 
     fun snooze(ctx: Context, d: JSONObject) {
         stop(ctx, d.optInt("id"))
+        d.put("snoozes", d.optInt("snoozes") + 1) // el despertador se enoja más cada vez
         schedule(ctx, d, System.currentTimeMillis() + SNOOZE_MS)
     }
 

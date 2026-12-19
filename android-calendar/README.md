@@ -8,6 +8,7 @@ Una app de calendario para Android, linda, divertida y animada.
 - 🗓️ **Calendario mensual** con animaciones: los días aparecen con un “pop”, el día de hoy late y el mes cambia deslizando con el dedo.
 - 🎉 **Planes** con emoji, color y hora. Al guardar uno sale confeti.
 - ⏰ **Alarmas animadas** según para qué son: 💼 trabajo, 🏋️ ejercicio, 🍽️ comer, 🎉 fiesta o 💊 pastilla. Cada una tiene su propia escena con tu mascota (trabajando en la laptop, levantando pesas, comiendo, bailando o tomándose la pastilla), sale en pantalla completa aunque el teléfono esté bloqueado y tiene “😴 5 min más”. Con “⏱️ Probar en 10 s” compruebas que funciona en tu teléfono.
+- ☀️ **Despertador** (botón ⏰): alarmas para despertar con hora y días (lunes a viernes, todos los días, fin de semana o una vez). Tu mascota duerme en su cama y se pone más gruñona cada vez que pospones: 😴 dormida → 😒 gruñona → 😤 ¡enojada! Se repiten solas cada semana, aunque no abras la app.
 - 🎂 **Repetir cada año** para cumpleaños y aniversarios.
 - 🔔 **Recordatorios con notificación**: a la hora, 10 min antes, 1 hora antes o 1 día antes. Llegan aunque la app esté cerrada y se reprograman solos si reinicias el teléfono. Los planes sin hora avisan a las 9:00.
 - ⏳ **Próximos planes** con cuenta regresiva (“¡Hoy!”, “Mañana”, “En 3 días”…).

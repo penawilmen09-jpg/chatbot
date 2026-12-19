@@ -20,6 +20,7 @@ class ReminderReceiver : BroadcastReceiver() {
         // Plan con alarma animada: suena y abre la pantalla completa.
         val alarm = intent.getStringExtra("alarm")
         if (!alarm.isNullOrEmpty()) {
+            if (intent.getBooleanExtra("weekly", false)) Reminders.advanceWeekly(ctx, intent.getStringExtra("key") ?: "")
             Alarms.ring(ctx, Alarms.data(
                 id = intent.getIntExtra("id", title.hashCode()), cat = alarm,
                 name = intent.getStringExtra("name") ?: title, time = intent.getStringExtra("time") ?: "",

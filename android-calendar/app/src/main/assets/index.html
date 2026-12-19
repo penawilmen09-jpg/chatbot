@@ -121,6 +121,24 @@
   .mini-btn { font-weight: 900; font-size: 13.5px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.7); color: #4a3266; }
   .mini-btn:active { transform: scale(.94); }
   .fs-hint { font-weight: 800; font-size: 13px; color: #b45309; background: #fef3c7; border-radius: 14px; padding: 10px 12px; text-align: left; }
+  .side-btns { display: flex; flex-direction: column; gap: 6px; margin-left: auto; flex: none; }
+  #wakeBtn { position: relative; }
+  #wakeBtn.has::after { content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #fff; }
+  .wake-hero { height: 196px; border-radius: 26px; background: linear-gradient(160deg, #fde68a, #fbcfe8); display: grid; place-items: center; margin: 8px 0 14px; overflow: hidden; }
+  .wake-hero svg { width: 196px; height: 196px; margin-top: 4px; }
+  #wakeList { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .wake-card { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 22px; padding: 12px 14px;
+    box-shadow: 0 6px 16px rgba(80,40,120,.1); animation: slideUp .5s cubic-bezier(.2,1.3,.4,1) backwards; animation-delay: calc(var(--i) * 60ms); transition: opacity .3s; }
+  .wake-card.off { opacity: .5; }
+  .wake-card.gone { animation: gone .4s forwards; }
+  .wake-info { flex: 1; min-width: 0; text-align: left; }
+  .wake-time { font-size: 34px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+  .wake-sub { color: var(--soft); font-weight: 800; font-size: 12.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wake-in { font-weight: 900; font-size: 12.5px; color: var(--accent); margin-top: 2px; }
+  .days { display: flex; justify-content: space-between; gap: 4px; }
+  .dayb { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.6); font-weight: 900; color: #4a3266; transition: transform .2s, background .2s; }
+  .dayb.on { background: var(--accent); color: #fff; transform: scale(1.08); }
+  .big-time { font-size: 30px !important; text-align: center; font-weight: 900 !important; }
   .look-btns { display: flex; gap: 10px; margin-top: 16px; }
   .look-btns .save { flex: 1; }
   .save.alt { background: var(--card); color: var(--ink); box-shadow: 0 4px 12px rgba(80,40,120,.12); }
@@ -211,12 +229,12 @@
   /* Hoja inferior */
   #shade { position: fixed; inset: 0; background: rgba(40,20,60,.35); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .3s; }
   #shade.on { opacity: 1; pointer-events: auto; }
-  #sheet, #lookSheet {
+  #sheet, #lookSheet, #wakeSheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-height: 88%; overflow-y: auto;
     background: linear-gradient(180deg, var(--bg1), var(--bg2)); border-radius: 30px 30px 0 0; padding: 10px 18px 26px;
     transform: translateY(105%); transition: transform .5s cubic-bezier(.25,1.25,.45,1); box-shadow: 0 -10px 40px rgba(40,20,60,.25);
   }
-  #sheet.on, #lookSheet.on { transform: translateY(0); }
+  #sheet.on, #lookSheet.on, #wakeSheet.on { transform: translateY(0); }
   .grab { width: 46px; height: 5px; border-radius: 9px; background: var(--soft); opacity: .5; margin: 0 auto 12px; }
   .sheet-head { display: flex; align-items: center; gap: 12px; }
   .big-date { width: 64px; height: 70px; border-radius: 20px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -277,7 +295,10 @@
       <button class="edit-badge" id="editLook" aria-label="Personalizar mascota">✏️</button>
     </div>
     <div class="bubble" id="bubble"></div>
-    <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema" style="margin-left:auto">🎨</button>
+    <div class="side-btns">
+      <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema">🎨</button>
+      <button class="icon-btn" id="wakeBtn" aria-label="Despertador">⏰</button>
+    </div>
   </div>
 
   <div class="head">
@@ -352,6 +373,30 @@
   <div class="look-btns">
     <button class="save alt" id="lookRandom">🎲 Sorpresa</button>
     <button class="save" id="lookSave">¡Listo! 💖</button>
+  </div>
+</div>
+
+<div id="wakeSheet" role="dialog">
+  <div class="grab"></div>
+  <div class="look-head"><h2>Despertador ☀️</h2><button class="icon-btn" id="wakeClose" aria-label="Cerrar">✕</button></div>
+  <div class="wake-hero" id="wakeHero"></div>
+  <div id="wakeList"></div>
+  <div class="form">
+    <h3 id="wakeFormTitle">Nueva alarma ⏰</h3>
+    <input class="field big-time" id="wakeTime" type="time" value="07:00">
+    <div class="label">Repetir 🔁</div>
+    <div class="days" id="wakeDays"></div>
+    <div class="opts" id="wakeQuick"></div>
+    <input class="field" id="wakeLabel" maxlength="30" placeholder="Nombre (opcional): ¡A la escuela!" autocomplete="off">
+    <div class="alarm-tools">
+      <button class="mini-btn" id="wakePreview">👀 Ver animación</button>
+      <button class="mini-btn" id="wakeTest" hidden>⏱️ Probar en 10 s</button>
+    </div>
+    <button class="fs-hint" id="wakeFsHint" hidden>⚠️ Para que la alarma salga en pantalla completa, activa el permiso. <b>Toca aquí</b></button>
+    <div class="row">
+      <button class="save alt" id="wakeCancel" hidden style="flex:1">Cancelar</button>
+      <button class="save" id="wakeSave" style="flex:2">¡Guardar alarma! ⏰</button>
+    </div>
   </div>
 </div>
 
@@ -451,6 +496,103 @@
     $('#lookSheet').classList.remove('on');
     if (!$('#sheet').classList.contains('on')) $('#shade').classList.remove('on');
     document.activeElement && document.activeElement.blur();
+  }
+
+  /* ---------- Despertador ---------- */
+  const WD = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];          // índice = getDay()
+  const WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const WD_NAME = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  let wakes = store.get('wakes', []);
+  let wform = { days: [1, 2, 3, 4, 5], editing: null };
+
+  function nextWake(a, from = Date.now()) {
+    const [hh, mm] = a.time.split(':').map(Number), t = today();
+    for (let i = 0; i <= 7; i++) {
+      const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i, hh, mm);
+      if (d.getTime() > from && (!a.days.length || a.days.includes(d.getDay()))) return d.getTime();
+    }
+    return null;
+  }
+  function daysLabel(days) {
+    const k = [...days].sort().join(',');
+    if (!days.length) return 'Una vez';
+    if (days.length === 7) return 'Todos los días';
+    if (k === '1,2,3,4,5') return 'Lunes a viernes';
+    if (k === '0,6') return 'Fines de semana';
+    return WD_ORDER.filter(d => days.includes(d)).map(d => WD_NAME[d]).join(', ');
+  }
+  function inText(at) {
+    const m = Math.max(1, Math.round((at - Date.now()) / 60000)), h = Math.floor(m / 60);
+    if (h >= 24) { const dd = Math.floor(h / 24); return `Sonará en ${dd} día${dd > 1 ? 's' : ''}${h % 24 ? ` y ${h % 24} h` : ''}`; }
+    return h ? `Sonará en ${h} h ${m % 60} min` : `Sonará en ${m} min`;
+  }
+  // Las alarmas de "una vez" se apagan solas cuando ya sonaron.
+  function expireOnce() {
+    let ch = false;
+    wakes.forEach(a => { if (a.on && !a.days.length && a.onceAt && a.onceAt <= Date.now()) { a.on = false; ch = true; } });
+    if (ch) store.set('wakes', wakes);
+  }
+  function renderWakes() {
+    expireOnce();
+    $('#wakeBtn').classList.toggle('has', wakes.some(a => a.on));
+    if (!$('#wakeSheet').classList.contains('on')) return;
+    const list = [...wakes].sort((a, b) => a.time.localeCompare(b.time));
+    $('#wakeList').innerHTML = list.length ? list.map((a, i) => {
+      const at = a.on ? (a.days.length ? nextWake(a) : a.onceAt) : null;
+      return `<div class="wake-card ${a.on ? '' : 'off'}" style="--i:${i}">
+        <button class="wake-info" data-edit="${a.id}"><div class="wake-time">${a.time}</div>
+          <div class="wake-sub">${daysLabel(a.days)}${a.label ? ' · ' + esc(a.label) : ''}</div>
+          ${at ? `<div class="wake-in">⏰ ${inText(at)}</div>` : ''}</button>
+        <button class="switch ${a.on ? 'on' : ''}" data-tog="${a.id}" aria-label="Activar o apagar"></button>
+        <button class="del" style="--c:#ff6fa5" data-wdel="${a.id}" aria-label="Borrar">🗑️</button></div>`;
+    }).join('') : `<div class="empty"><span class="big">😴</span>Aún no tienes alarmas para despertar.<br>¡Crea una aquí abajo!</div>`;
+  }
+  function buildWakeForm() {
+    $('#wakeDays').innerHTML = WD_ORDER.map(d => `<button class="dayb ${wform.days.includes(d) ? 'on' : ''}" data-d="${d}">${WD[d]}</button>`).join('');
+    const k = [...wform.days].sort().join(',');
+    $('#wakeQuick').innerHTML = [['1,2,3,4,5', 'Lunes a viernes'], ['0,1,2,3,4,5,6', 'Todos los días'], ['0,6', 'Fin de semana'], ['', 'Una vez']]
+      .map(([v, l]) => `<button class="opt ${k === v ? 'on' : ''}" data-q="${v}">${l}</button>`).join('');
+    $('#wakeTest').hidden = !(window.Android && Android.testAlarm);
+    let fsOk = true; try { fsOk = !window.Android || !Android.fullScreenOk || Android.fullScreenOk(); } catch {}
+    $('#wakeFsHint').hidden = fsOk;
+    $('#wakeFormTitle').textContent = wform.editing ? 'Editar alarma ✏️' : 'Nueva alarma ⏰';
+    $('#wakeCancel').hidden = !wform.editing;
+  }
+  function resetWakeForm() {
+    wform = { days: [1, 2, 3, 4, 5], editing: null };
+    $('#wakeTime').value = '07:00'; $('#wakeLabel').value = '';
+    buildWakeForm();
+  }
+  function openWake() {
+    closeSheet(); closeLook();
+    AlarmScreen.injectCSS();
+    $('#wakeHero').innerHTML = AlarmScreen.scene('despertar', look, 0);
+    resetWakeForm();
+    $('#shade').classList.add('on');
+    $('#wakeSheet').classList.add('on');
+    $('#wakeSheet').scrollTop = 0;
+    renderWakes();
+  }
+  function closeWake() {
+    $('#wakeSheet').classList.remove('on');
+    if (!$('#sheet').classList.contains('on') && !$('#lookSheet').classList.contains('on')) $('#shade').classList.remove('on');
+    document.activeElement && document.activeElement.blur();
+  }
+  function saveWake() {
+    const time = $('#wakeTime').value;
+    if (!time) { const f = $('#wakeTime'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); buzz(60); return; }
+    const a = wform.editing ? wakes.find(x => x.id === wform.editing) : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+    Object.assign(a, { time, days: [...wform.days], label: $('#wakeLabel').value.trim(), on: true });
+    a.onceAt = a.days.length ? null : nextWake({ ...a, days: [] });
+    if (!wform.editing) wakes.push(a);
+    store.set('wakes', wakes);
+    syncReminders();
+    try { window.Android && Android.ensureNotifications(); } catch {}
+    const at = a.days.length ? nextWake(a) : a.onceAt;
+    resetWakeForm(); renderWakes();
+    buzz(25); confetti();
+    toast(`⏰ ${inText(at)}`);
+    mascotJump('¡Yo te despierto! ☀️ Aunque me enoje 😤');
   }
 
   /* ---------- Mascota ---------- */
@@ -642,7 +784,19 @@
       });
     }
     out.sort((a, b) => a.at - b.at);
-    try { Android.scheduleReminders(JSON.stringify(out.slice(0, 60))); } catch {}
+    // Despertador: una entrada por día de la semana; Android la mueve +7 días cada vez que suena.
+    const wakeItems = [];
+    expireOnce();
+    wakes.filter(a => a.on).forEach(a => {
+      const name = a.label || '¡Hora de despertar!';
+      const base = { title: `☀️ ${name}`, text: '¡Hora de despertar!', alarm: 'despertar', name, time: a.time };
+      if (!a.days.length) { if (a.onceAt > now) wakeItems.push({ ...base, at: a.onceAt, date: keyOf(new Date(a.onceAt)) }); return; }
+      a.days.forEach(wd => {
+        const at = nextWake({ ...a, days: [wd] });
+        if (at) wakeItems.push({ ...base, at, date: keyOf(new Date(at)), weekly: true, key: `wake:${a.id}:${wd}` });
+      });
+    });
+    try { Android.scheduleReminders(JSON.stringify(out.slice(0, 60).concat(wakeItems))); } catch {}
   }
   // Android lo llama al tocar una notificación: abre el día del plan.
   window.openDay = k => {
@@ -783,7 +937,52 @@
     toast(THEME_NAMES[theme]);
   });
   $('#fab').addEventListener('click', () => { buzz(15); openSheet(selected); setTimeout(() => $('#evTitle').focus(), 450); });
-  $('#shade').addEventListener('click', () => { closeSheet(); closeLook(); });
+  $('#shade').addEventListener('click', () => { closeSheet(); closeLook(); closeWake(); });
+  $('#wakeBtn').addEventListener('click', () => { buzz(15); openWake(); });
+  $('#wakeClose').addEventListener('click', () => { buzz(10); closeWake(); });
+  $('#wakeDays').addEventListener('click', e => {
+    const b = e.target.closest('.dayb'); if (!b) return;
+    const d = Number(b.dataset.d);
+    wform.days = wform.days.includes(d) ? wform.days.filter(x => x !== d) : [...wform.days, d];
+    buzz(8); buildWakeForm();
+  });
+  $('#wakeQuick').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b) return;
+    wform.days = b.dataset.q ? b.dataset.q.split(',').map(Number) : [];
+    buzz(8); buildWakeForm();
+  });
+  $('#wakeSave').addEventListener('click', saveWake);
+  $('#wakeCancel').addEventListener('click', () => { buzz(8); resetWakeForm(); });
+  $('#wakePreview').addEventListener('click', () => {
+    buzz(15);
+    AlarmScreen.show({ cat: 'despertar', name: $('#wakeLabel').value.trim(), time: $('#wakeTime').value, look, preview: true, vibrate: buzz });
+  });
+  $('#wakeTest').addEventListener('click', () => {
+    try { Android.ensureNotifications(); } catch {}
+    try { Android.testAlarm(JSON.stringify({ cat: 'despertar', name: $('#wakeLabel').value.trim() || '¡Hora de despertar!', time: $('#wakeTime').value })); } catch {}
+    buzz(20); toast('⏱️ El despertador sonará en 10 segundos');
+    mascotJump('¡Apaga la pantalla y finge que duermes! 😴');
+  });
+  $('#wakeFsHint').addEventListener('click', () => { try { Android.openFullScreenSettings(); } catch {} });
+  $('#wakeList').addEventListener('click', e => {
+    const tog = e.target.closest('[data-tog]'), del = e.target.closest('[data-wdel]'), ed = e.target.closest('[data-edit]');
+    if (tog) {
+      const a = wakes.find(x => x.id === tog.dataset.tog); if (!a) return;
+      a.on = !a.on;
+      if (a.on && !a.days.length) a.onceAt = nextWake({ ...a, days: [] });
+      store.set('wakes', wakes); syncReminders(); renderWakes(); buzz(12);
+      if (a.on) toast(`⏰ ${inText(a.days.length ? nextWake(a) : a.onceAt)}`);
+    } else if (del) {
+      buzz(15); del.closest('.wake-card').classList.add('gone');
+      setTimeout(() => { wakes = wakes.filter(x => x.id !== del.dataset.wdel); store.set('wakes', wakes); syncReminders(); renderWakes(); }, 380);
+    } else if (ed) {
+      const a = wakes.find(x => x.id === ed.dataset.edit); if (!a) return;
+      wform = { days: [...a.days], editing: a.id };
+      $('#wakeTime').value = a.time; $('#wakeLabel').value = a.label || '';
+      buildWakeForm(); buzz(10);
+      $('#wakeFormTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
   $('#closeBtn').addEventListener('click', () => { buzz(10); closeSheet(); });
   $('#mascotBox').addEventListener('click', () => {
     buzz(20);
@@ -832,6 +1031,7 @@
   // Botón "atrás" de Android
   window.handleBack = () => {
     const al = document.querySelector('.al-root .al-close'); if (al) { al.click(); return true; }
+    if ($('#wakeSheet').classList.contains('on')) { closeWake(); return true; }
     if ($('#lookSheet').classList.contains('on')) { closeLook(); return true; }
     if (sheet.classList.contains('on')) { closeSheet(); return true; }
     return false;
@@ -839,7 +1039,7 @@
 
   // Si la app queda abierta y cambia el día
   let lastDay = keyOf(today());
-  setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; render(); greet(); syncReminders(); } }, 60000);
+  setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; render(); greet(); syncReminders(); } renderWakes(); }, 60000);
 
   makeStars();
   renderMascot();
@@ -847,6 +1047,7 @@
   buildPickers();
   render();
   greet();
+  renderWakes();
   syncReminders();
 })();
 </script>

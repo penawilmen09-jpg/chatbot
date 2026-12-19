@@ -11,11 +11,13 @@
 <script src="alarm.js"></script>
 <script>
   // Android abre esta página con los datos de la alarma en el "#": { cat, name, time }
+  // Si llega otra alarma con esta pantalla abierta, solo cambia el "#": recargamos para mostrarla.
+  addEventListener('hashchange', () => location.reload());
   let data = {};
   try { data = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}'); } catch {}
   const bridge = window.AlarmBridge;
   AlarmScreen.show({
-    cat: data.cat, name: data.name, time: data.time,
+    cat: data.cat, name: data.name, time: data.time, snoozes: data.snoozes,
     preview: !bridge,
     vibrate: ms => { try { bridge && bridge.vibrate(ms); } catch {} },
     onStop: () => { try { bridge && bridge.stop(); } catch {} },

@@ -26,6 +26,18 @@
       phrases: ['¡Hora de tu pastilla! 💊', 'Con un vasito de agua 💧', '¡Cuidarte es lo primero! 💙', '¡Salud! ✨'],
     },
   };
+  // Despertador: su ánimo empeora cada vez que pospones (0 = dormido, 1 = gruñón, 2 = enojado).
+  CATS.despertar = {
+    emoji: '☀️', label: 'Despertar', ok: '☀️ ¡Ya me levanté!', done: '☀️', ink: '#4a2c0f',
+    levels: [
+      { bg: ['#fde68a', '#fbcfe8'], tag: '', snooze: '😴 5 min más',
+        phrases: ['Zzz… 😴', '¡Buenos días, dormilón! ☀️', 'El sol ya salió… 🌅', '¡Arriba, que el día te espera! 🌈'] },
+      { bg: ['#fed7aa', '#fecaca'], tag: ' · 2.º intento', snooze: '😩 5 más…',
+        phrases: ['Mmm… ¿otra vez? 😒', 'Cinco minutitos más… 😩', '¡Ya es hora, de verdad! ⏰', 'No me hagas enojar… 😠'] },
+      { bg: ['#fecaca', '#f87171'], tag: ' · ¡3.er intento!', snooze: '🙏 ¡El último!',
+        phrases: ['¡¡YA LEVÁNTATE!! 😤', '¡Me estoy enojando! 💢', '¡Se nos hace tarde! 🏃', '¡Ni un minuto más! 😡'] },
+    ],
+  };
   const ORDER = ['trabajo', 'ejercicio', 'comer', 'fiesta', 'pastilla'];
   const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -134,6 +146,43 @@
   .tile { animation: tile 1.2s steps(1) infinite; }
   @keyframes tile { 0% { fill: #f472b6; } 25% { fill: #facc15; } 50% { fill: #22d3ee; } 75% { fill: #a78bfa; } }
 
+  /* Despertar */
+  .sunrise { animation: sunrise 8s ease-out forwards; }
+  @keyframes sunrise { from { transform: translateY(34px); } to { transform: translateY(-34px); } }
+  .ring-clock { animation: rclock .12s linear infinite alternate; transform-origin: 262px 192px; }
+  .ring-clock.fast { animation-duration: .06s; }
+  @keyframes rclock { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+  .ringw { animation: ringw .5s steps(1) infinite; }
+  @keyframes ringw { 50% { opacity: 0; } }
+  .riiing { animation: riiing .6s ease-in-out infinite; transform-origin: 255px 132px; }
+  @keyframes riiing { 0%,100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.15) rotate(4deg); } }
+  .breathe { animation: breathe 2.6s ease-in-out infinite; transform-origin: 170px 218px; }
+  @keyframes breathe { 50% { transform: scaleY(1.08); } }
+  .zzz { animation: zzz 3s ease-out infinite; opacity: 0; }
+  @keyframes zzz { 0% { transform: translate(0,0) scale(.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(34px,-62px) scale(1.3); opacity: 0; } }
+  .lay-a { animation: layA 5s infinite; }
+  .lay-b { animation: layB 5s infinite; opacity: 0; }
+  @keyframes layA { 0%,52%,80%,100% { opacity: 1; } 56%,76% { opacity: 0; } }
+  @keyframes layB { 0%,52%,80%,100% { opacity: 0; } 56%,76% { opacity: 1; } }
+  .yawn-a { animation: yawnA 4.4s infinite; }
+  .yawn-b { animation: yawnB 4.4s infinite; opacity: 0; }
+  @keyframes yawnA { 0%,36%,64%,100% { opacity: 1; } 40%,60% { opacity: 0; } }
+  @keyframes yawnB { 0%,36%,64%,100% { opacity: 0; } 40%,60% { opacity: 1; } }
+  .sway { animation: sway 2.8s ease-in-out infinite alternate; transform-origin: 105px 205px; }
+  @keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  .rub { animation: rub .45s ease-in-out infinite alternate; }
+  @keyframes rub { to { transform: translate(7px,-4px); } }
+  .hop { animation: hop .46s cubic-bezier(.3,0,.6,1) infinite alternate; }
+  @keyframes hop { to { transform: translateY(-26px); } }
+  .squish { animation: squish .46s cubic-bezier(.3,0,.6,1) infinite alternate; transform-origin: 134px 216px; }
+  @keyframes squish { from { transform: scaleY(.75); } to { transform: scaleY(1); } }
+  .puff { animation: puff 1.1s ease-out infinite; opacity: 0; }
+  .puff.p2 { animation-delay: .55s; }
+  @keyframes puff { 0% { transform: translate(0,0) scale(.5); opacity: 0; } 30% { opacity: .95; } 100% { transform: translate(var(--dx), -34px) scale(1.4); opacity: 0; } }
+  .fist { animation: fist .22s ease-in-out infinite alternate; }
+  .fist.f2 { animation-delay: .11s; }
+  @keyframes fist { to { transform: translateY(-11px); } }
+
   /* Pastilla */
   .pill { animation: pill 2.6s ease-in-out infinite; }
   @keyframes pill {
@@ -162,12 +211,89 @@
   }
 
   // Mascota dentro de la escena: cuerpo centrado en (150,160), boca en (150,178).
-  const mascotAt = (look, x = 90, y = 95, size = 120) =>
-    Mascot.svg(look, { live: true }).replace('<svg ', `<svg class="sc-mascot" x="${x}" y="${y}" width="${size}" height="${size}" `);
+  const mascotAt = (look, x = 90, y = 95, size = 120, live = true) =>
+    Mascot.svg(look, { live }).replace('<svg ', `<svg class="sc-mascot" x="${x}" y="${y}" width="${size}" height="${size}" `);
   const hand = (x, y, c, cls = '') => `<circle class="${cls}" cx="${x}" cy="${y}" r="9" fill="${c[1]}" stroke="${c[2]}" stroke-width="2.5"/>`;
   const emo = (x, y, e, size = 22, cls = '', style = '') => `<text class="${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" style="${style}">${e}</text>`;
 
-  function scene(cat, look) {
+  let sceneN = 0;
+  function wakeScene(look, level) {
+    const n = ++sceneN;
+    const room = `
+      <defs>
+        <linearGradient id="sky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#fda4af"/></linearGradient>
+        <clipPath id="win${n}"><rect x="30" y="34" width="92" height="78" rx="10"/></clipPath>
+      </defs>
+      <rect x="30" y="34" width="92" height="78" rx="10" fill="url(#sky${n})"/>
+      <g clip-path="url(#win${n})"><circle class="sunrise" cx="76" cy="100" r="18" fill="#fbbf24"/>
+        <path d="M30 104 q24 -14 46 0 q24 -14 46 0 v10 h-92 z" fill="#86efac"/></g>
+      <rect x="30" y="34" width="92" height="78" rx="10" fill="none" stroke="#fff" stroke-width="6"/>
+      <path d="M76 34 V112 M30 73 H122" stroke="#fff" stroke-width="4"/>
+      <rect x="236" y="198" width="54" height="56" rx="7" fill="#c08457"/><rect x="244" y="214" width="38" height="5" rx="2.5" fill="#9a6440"/>
+      <g class="ring-clock ${level >= 2 ? 'fast' : ''}">
+        <circle cx="250" cy="166" r="7" fill="#fbbf24"/><circle cx="274" cy="166" r="7" fill="#fbbf24"/>
+        <line x1="252" y1="194" x2="248" y2="200" stroke="#475569" stroke-width="3" stroke-linecap="round"/><line x1="272" y1="194" x2="276" y2="200" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="262" cy="180" r="17" fill="#ef4444"/><circle cx="262" cy="180" r="12" fill="#fff"/>
+        <path d="M262 180 V172 M262 180 H268" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <g class="ringw"><path d="M236 168 q-6 12 0 24 M229 164 q-9 16 0 32" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M288 168 q6 12 0 24 M295 164 q9 16 0 32" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+      <text class="riiing" x="255" y="138" font-size="${level >= 2 ? 19 : 16}" font-weight="900" fill="#ef4444" text-anchor="middle">¡RIIING!</text>
+      <rect x="22" y="146" width="17" height="106" rx="8" fill="#a78bfa"/>
+      <rect x="22" y="230" width="9" height="26" rx="3" fill="#7c3aed"/><rect x="222" y="230" width="9" height="26" rx="3" fill="#7c3aed"/>`;
+    const bed = (lap) => `
+      <g class="${level >= 2 ? 'squish' : ''}"><rect x="34" y="198" width="198" height="20" rx="10" fill="#fff"/></g>
+      <rect x="24" y="214" width="210" height="20" rx="9" fill="#8b5cf6"/>
+      ${lap || ''}`;
+    const blanket = (x0, cls = '') => `<g class="${cls}"><path d="M${x0} 214 Q${x0 - 4} 186 ${x0 + 24} 184 Q150 176 232 186 L232 216 Z" fill="#93c5fd"/>
+      <path d="M${x0 + 4} 196 Q150 186 230 196" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>
+      <text x="${(x0 + 232) / 2}" y="208" font-size="12" text-anchor="middle">⭐</text></g>`;
+    const c = Mascot.colors(look);
+    if (level <= 0) {
+      // Dormido en la cama; a ratos abre un ojo de mala gana.
+      const asleep = { ...look, eyes: 'dormilon', mouth: 'o' };
+      const peek = { ...look, eyes: 'medio', mouth: 'gruñon' };
+      return room + `<ellipse cx="72" cy="192" rx="32" ry="13" fill="#fff" stroke="#e9d5ff" stroke-width="3"/>` + bed() + `
+        <g transform="rotate(-78 92 182)">
+          <g class="lay-a">${mascotAt(asleep, 42, 128, 100, false)}</g>
+          <g class="lay-b">${mascotAt(peek, 42, 128, 100, false)}</g>
+        </g>
+        ${blanket(112, 'breathe')}
+        <text class="zzz" x="104" y="150" font-size="18" font-weight="900" fill="#6366f1">Z</text>
+        <text class="zzz" x="104" y="150" font-size="18" font-weight="900" fill="#6366f1" style="animation-delay:-1s">z</text>
+        <text class="zzz" x="104" y="150" font-size="18" font-weight="900" fill="#6366f1" style="animation-delay:-2s">Z</text>
+        <text class="lay-b" x="150" y="128" font-size="17" font-weight="900" fill="#7c2d12" text-anchor="middle">¿Eh…? 😑</text>`;
+    }
+    if (level === 1) {
+      // Sentado en la cama, gruñón, bostezando y frotándose un ojo.
+      const grumpy = { ...look, eyes: 'medio', mouth: 'gruñon' };
+      const yawn = { ...look, eyes: 'dormilon', mouth: 'bostezo' };
+      return room + bed() + `
+        <g class="sway">
+          <g class="yawn-a">${mascotAt(grumpy, 50, 94, 112, false)}</g>
+          <g class="yawn-b">${mascotAt(yawn, 50, 94, 112, false)}</g>
+          <g class="rub">${hand(84, 150, c)}</g>
+        </g>
+        ${blanket(64)}
+        ${hand(150, 194, c)}
+        <text class="yawn-b" x="178" y="104" font-size="16" font-weight="900" fill="#7c2d12" text-anchor="middle">¡Aaauuh! 🥱</text>
+        <text class="zzz" x="150" y="112" font-size="15" font-weight="900" fill="#6366f1" style="animation-duration:4s">z</text>`;
+    }
+    // ¡Enojado! Rojo, echando humo y brincando en la cama.
+    const angry = { ...look, eyes: 'enojado', mouth: 'abierta', flush: true };
+    return room + bed() + `
+      <g class="hop">
+        ${mascotAt(angry, 74, 76, 120)}
+        <g class="fist">${hand(86, 150, c)}</g><g class="fist f2">${hand(198, 150, c)}</g>
+        <g class="puff" style="--dx:-18px"><circle cx="88" cy="104" r="9" fill="#e5e7eb"/><circle cx="80" cy="98" r="7" fill="#e5e7eb"/></g>
+        <g class="puff p2" style="--dx:18px"><circle cx="196" cy="104" r="9" fill="#e5e7eb"/><circle cx="204" cy="98" r="7" fill="#e5e7eb"/></g>
+        ${emo(196, 100, '💢', 24, 'twk')}
+      </g>
+      <text class="riiing" x="62" y="134" font-size="18" font-weight="900" fill="#b91c1c" text-anchor="middle" style="transform-origin:62px 128px">¡GRRR!</text>`;
+  }
+
+  function scene(cat, look, level = 0) {
+    if (cat === 'despertar') return `<svg class="scene scene-despertar" viewBox="0 0 300 300" aria-hidden="true">${wakeScene(look, level)}</svg>`;
     const c = Mascot.colors(look);
     let s = '';
     switch (cat) {
@@ -301,7 +427,8 @@
   function show(opts) {
     injectCSS();
     const cat = CATS[opts.cat] ? opts.cat : 'trabajo';
-    const C = CATS[cat];
+    const level = Math.max(0, Math.min(2, Number(opts.snoozes) || 0));
+    const C = CATS[cat].levels ? { ...CATS[cat], ...CATS[cat].levels[level] } : CATS[cat];
     const look = opts.look || Mascot.load();
     const root = document.createElement('div');
     root.className = `al-root al-${cat}${opts.preview ? ' is-preview' : ''}`;
@@ -313,15 +440,15 @@
       <div class="al-top">
         <div class="al-time"></div>
         <div class="al-date"></div>
-        <div class="al-pill">${C.emoji} ${C.label}</div>
+        <div class="al-pill">${C.emoji} ${C.label}${C.tag || ''}</div>
       </div>
-      <div class="al-stage">${scene(cat, look)}<div class="al-done"></div></div>
+      <div class="al-stage">${scene(cat, look, level)}<div class="al-done"></div></div>
       <div style="width:100%;display:flex;flex-direction:column;align-items:center">
         <div class="al-bubble"></div>
         <div class="al-title">${esc(name || C.label)}</div>
-        ${opts.time ? `<div class="al-sub">Plan de las ${esc(opts.time)}</div>` : ''}
+        ${opts.time ? `<div class="al-sub">${cat === 'despertar' ? 'Despertador de las' : 'Plan de las'} ${esc(opts.time)}</div>` : ''}
         <div class="al-btns">
-          <button class="al-snooze">😴 5 min más</button>
+          <button class="al-snooze">${C.snooze || '😴 5 min más'}</button>
           <button class="al-ok">${C.ok}</button>
         </div>
       </div>`;
@@ -374,8 +501,13 @@
       q('.al-done').textContent = icon;
       timers.push(setTimeout(() => { cb && cb(); if (opts.preview) destroy(); }, 1100));
     };
-    q('.al-ok').addEventListener('click', () => finish('done', '✅', opts.onStop));
+    q('.al-ok').addEventListener('click', () => {
+      if (cat === 'despertar') q('.al-bubble').textContent = '¡Buenos días! ☀️ ¡A brillar!';
+      finish('done', C.done || '✅', opts.onStop);
+    });
     q('.al-snooze').addEventListener('click', () => {
+      // En la vista previa del despertador, posponer muestra el siguiente ánimo.
+      if (opts.preview && cat === 'despertar' && level < 2) { destroy(); show({ ...opts, snoozes: level + 1 }); return; }
       q('.al-bubble').textContent = '😴 Zzz… te aviso en 5 minutos';
       finish('zzz', '😴', opts.onSnooze);
     });
@@ -383,5 +515,5 @@
     return destroy;
   }
 
-  window.AlarmScreen = { CATS, ORDER, show, scene };
+  window.AlarmScreen = { CATS, ORDER, show, scene, injectCSS };
 })();

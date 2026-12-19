@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
 
 /** Guarda la lista de avisos que envía la interfaz y programa una alarma por cada uno. */
 object Reminders {
@@ -75,6 +76,8 @@ object Reminders {
             intent.putExtra("alarm", o.optString("alarm"))
             intent.putExtra("name", o.optString("name"))
             intent.putExtra("time", o.optString("time"))
+            intent.putExtra("weekly", o.optBoolean("weekly"))
+            intent.putExtra("key", o.optString("key"))
             // Único por plan y hora: así dos avisos a la misma hora no se tapan entre sí.
             intent.putExtra("id", (title + "|" + at).hashCode())
         }
@@ -82,6 +85,30 @@ object Reminders {
             ctx, 1000 + index, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    /**
+     * Despertador que se repite: cuando suena, se mueve a la misma hora de la semana siguiente.
+     * Así sigue sonando aunque no abras la app.
+     */
+    fun advanceWeekly(ctx: Context, key: String) {
+        if (key.isEmpty()) return
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val arr = try { JSONArray(prefs.getString("list", "[]")) } catch (e: Exception) { return }
+        val now = System.currentTimeMillis()
+        var changed = false
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("key") != key || !o.optBoolean("weekly")) continue
+            val c = Calendar.getInstance().apply { timeInMillis = o.optLong("at") }
+            while (c.timeInMillis <= now) c.add(Calendar.DAY_OF_YEAR, 7) // conserva la hora aunque cambie el horario de verano
+            o.put("at", c.timeInMillis)
+            changed = true
+        }
+        if (changed) {
+            save(ctx, arr.toString())
+            scheduleAll(ctx)
+        }
     }
 
     fun ensureChannel(ctx: Context) {
