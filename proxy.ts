@@ -9,8 +9,12 @@ export async function proxy(request: NextRequest) {
     return new Response("pong", { status: 200 });
   }
 
-  // WILMEN AI: la página principal y el generador de demostración son públicos.
-  if (pathname === "/" || pathname.startsWith("/api/generate")) {
+  // WILMEN AI: la página principal y el generador de demostración son públicos, igual que el juego.
+  if (
+    pathname === "/" ||
+    pathname === "/juego.html" ||
+    pathname.startsWith("/api/generate")
+  ) {
     return NextResponse.next();
   }
 

@@ -22,6 +22,10 @@ Sin clave, la aplicación muestra un aviso en español en lugar de generar texto
 
 Variable opcional: `GEMINI_MODEL` (por defecto `gemini-2.5-flash`; si no está disponible, la app busca otro modelo Flash automáticamente).
 
+## Juego: La culpa de Brayan
+
+Juego de plataformas en un solo archivo, `public/juego.html`. Con la app en marcha se abre en `/juego.html`; también funciona abriendo el archivo directamente en el navegador.
+
 ---
 
 
